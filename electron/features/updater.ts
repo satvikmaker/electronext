@@ -22,8 +22,11 @@ export function startUpdater(): void {
   if (!canUpdate) state = { status: 'unsupported' };
 
   const check = async (): Promise<void> => {
-    // Failures arrive through the `error` event below.
-    if (canUpdate && state.status !== 'ready') await autoUpdater.checkForUpdates().catch(() => null);
+    if (!canUpdate || state.status === 'ready') return;
+    // Both the check and the download it starts also report failures through the
+    // `error` event below, which logs and shows them.
+    const result = await autoUpdater.checkForUpdates().catch(() => null);
+    result?.downloadPromise?.catch(() => null);
   };
 
   implement('updater', {
