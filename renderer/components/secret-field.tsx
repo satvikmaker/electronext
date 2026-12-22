@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, type SubmitEvent } from 'react';
+import { IpcError } from '../../shared/ipc.ts';
 import { api } from '@/lib/api';
 import { useTranslate } from '@/lib/i18n';
 import { Button } from './button';
@@ -24,7 +25,9 @@ export function SecretField({ name, label }: { name: string; label: string }) {
       setValue('');
       setError('');
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : String(failure));
+      const isUnavailable = failure instanceof IpcError && failure.code === 'UNAVAILABLE';
+      if (isUnavailable) setError(t('settings.secretUnavailable'));
+      else setError(failure instanceof Error ? failure.message : String(failure));
     }
   }
 

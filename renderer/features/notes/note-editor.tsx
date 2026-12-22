@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { Note } from '../../../shared/contract.ts';
+import { IpcError } from '../../../shared/ipc.ts';
 import { maxTitleLength } from '../../../shared/notes.ts';
 import { api } from '@/lib/api';
 import { useTranslate } from '@/lib/i18n';
@@ -13,13 +14,15 @@ const saveDelay = 400;
 type Draft = Pick<Note, 'title' | 'body'>;
 
 export function NoteEditor({ id }: { id: number }) {
+  const t = useTranslate();
   const { data: note, error } = useQuery(api.notes.get, id);
 
   if (error) {
+    const isMissing = error instanceof IpcError && error.code === 'NOT_FOUND';
     return (
       <>
         <div className="title-bar" />
-        <p className="grid grow place-content-center pb-11 text-quiet">{error.message}</p>
+        <p className="grid grow place-content-center pb-11 text-quiet">{isMissing ? t('notes.missing') : error.message}</p>
       </>
     );
   }

@@ -81,7 +81,7 @@ test('a folder of Markdown is imported by a worker', async ({ app, page, profile
   }, folder);
   await page.getByRole('button', { name: 'Import' }).click();
 
-  await expect(page.getByText('Imported 3 notes')).toBeVisible();
+  await expect(page.getByText('Notes imported: 3')).toBeVisible();
   await expect(list(page).getByText('From the heading')).toBeVisible();
   await expect(list(page).getByText('two', { exact: true })).toBeVisible();
 

@@ -45,7 +45,8 @@ async function run({ paths }: Spec['input']): Promise<Spec['output']> {
     if ((await stat(file)).size <= maxBodyLength) notes.push(parse(file, await readFile(file, 'utf8')));
     if (index % 25 === 0) post({ type: 'progress', value: { done: index, total: files.length } });
   }
-  post({ type: 'progress', value: { done: files.length, total: files.length } });
+  // Files over the limit were left out, so report the notes and not the files.
+  post({ type: 'progress', value: { done: notes.length, total: notes.length } });
   return notes;
 }
 
