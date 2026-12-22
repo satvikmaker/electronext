@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 import { protocol } from 'electron';
 import { rendererDir, rendererUrl } from './env.ts';
 import { mimeType, resolveFile } from './static-files.ts';
@@ -24,28 +25,38 @@ export function serveRenderer(): void {
     const file = resolveFile(rendererDir, request.url);
     if (!file) return new Response('Bad request', { status: 400 });
 
-    let contents: Buffer<ArrayBuffer>;
-    try {
-      contents = await readFile(file);
-    } catch (error) {
-      if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
-        return new Response('Not found', { status: 404 });
-      }
-      throw error;
+    const contents = await readIfExists(file);
+    if (!contents) {
+      const page = file.endsWith('.html') ? await readIfExists(path.join(rendererDir, '404.html')) : null;
+      return page ? servePage(page, 404) : new Response('Not found', { status: 404 });
     }
+    if (file.endsWith('.html')) return servePage(contents, 200);
+    return new Response(contents, { headers: { 'content-type': mimeType(file), 'x-content-type-options': 'nosniff' } });
+  });
+}
 
-    const headers: Record<string, string> = {
-      'content-type': mimeType(file),
+async function readIfExists(file: string): Promise<Buffer<ArrayBuffer> | null> {
+  try {
+    return await readFile(file);
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return null;
+    throw error;
+  }
+}
+
+/**
+ * Next.js puts inline scripts in every page. A fresh nonce allows those and
+ * nothing an attacker could inject later.
+ */
+function servePage(html: Buffer<ArrayBuffer>, status: number): Response {
+  const nonce = randomBytes(16).toString('base64');
+  return new Response(html.toString('utf8').replace(/<script(?=[\s>])/g, `<script nonce="${nonce}"`), {
+    status,
+    headers: {
+      'content-type': 'text/html; charset=utf-8',
       'x-content-type-options': 'nosniff',
-    };
-    if (!file.endsWith('.html')) return new Response(contents, { headers });
-
-    // Next.js puts inline scripts in every page. A fresh nonce allows those and
-    // nothing an attacker could inject later.
-    const nonce = randomBytes(16).toString('base64');
-    headers['content-security-policy'] = contentSecurityPolicy(nonce);
-    const html = contents.toString('utf8').replace(/<script(?=[\s>])/g, `<script nonce="${nonce}"`);
-    return new Response(html, { headers });
+      'content-security-policy': contentSecurityPolicy(nonce),
+    },
   });
 }
 

@@ -28,8 +28,12 @@ const bridge = {
     return () => existing.delete(listener);
   },
 
-  /** Where a dropped or picked file is on disk. */
-  pathForFile: (file: File): string => webUtils.getPathForFile(file),
+  /** Where a dropped or picked file is on disk. Also tells the main process that the user chose it. */
+  pathForFile(file: File): string {
+    const path = webUtils.getPathForFile(file);
+    if (path) ipcRenderer.send('file-chosen', path);
+    return path;
+  },
 } satisfies Transport & Record<string, unknown>;
 
 contextBridge.exposeInMainWorld('bridge', bridge);

@@ -70,6 +70,7 @@ export const en = {
 
   'error.title': 'Something went wrong',
   'error.retry': 'Try again',
+  'error.notFound': 'This page does not exist',
   'error.browser': 'Open this in Electron',
   'error.browserHint': 'This page only works inside the app. Run npm run dev and use the window that opens.',
 } as const;

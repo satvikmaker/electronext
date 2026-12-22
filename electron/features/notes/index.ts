@@ -2,6 +2,7 @@ import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { app, dialog, globalShortcut, type BrowserWindow } from 'electron';
 import { noteExtensions } from '../../../shared/notes.ts';
+import { assertChosen } from '../../core/chosen-files.ts';
 import { runCommand } from '../../core/commands.ts';
 import { openDatabase } from '../../core/database.ts';
 import { broadcast, implement, sendTo } from '../../core/ipc.ts';
@@ -41,6 +42,7 @@ export function startNotes(): void {
     },
 
     import: async ({ paths }, { window }) => {
+      if (paths) assertChosen(paths);
       const chosen = paths ?? (await chooseNotes(window));
       if (chosen.length === 0) return 0;
       const found = await runWorker('read-notes', { paths: chosen }, (progress) =>

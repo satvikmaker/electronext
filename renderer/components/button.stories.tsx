@@ -11,4 +11,5 @@ export const Plain: Story = {};
 export const Primary: Story = { args: { variant: 'primary' } };
 export const Quiet: Story = { args: { variant: 'quiet' } };
 export const WithIcon: Story = { args: { children: <><PlusIcon /> New</> } };
+export const IconOnly: Story = { args: { shape: 'icon', 'aria-label': 'New', children: <PlusIcon /> } };
 export const Disabled: Story = { args: { disabled: true } };

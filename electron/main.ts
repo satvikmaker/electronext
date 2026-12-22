@@ -1,5 +1,6 @@
-import { app, dialog } from 'electron';
+import { app, crashReporter, dialog } from 'electron';
 import { appConfig } from '../app.config.ts';
+import { trackChosenFiles } from './core/chosen-files.ts';
 import { openDeepLink, registerDeepLinks } from './core/deep-links.ts';
 import { startIpc } from './core/ipc.ts';
 import log from './core/log.ts';
@@ -11,11 +12,16 @@ import { initSettings } from './core/settings.ts';
 import { initWindows, openWindow } from './core/windows.ts';
 import { startApp } from './features/app.ts';
 // #region example
+import path from 'node:path';
+import { noteExtensions } from '../shared/notes.ts';
 import { openNoteFile, startNotes } from './features/notes/index.ts';
 // #endregion
 
 app.setName(appConfig.name);
 app.setAppUserModelId(appConfig.id);
+// Native crashes leave a minidump in the user data folder. To collect them,
+// set `submitURL` and `uploadToServer: true`.
+crashReporter.start({ uploadToServer: false });
 registerScheme();
 registerDeepLinks();
 
@@ -64,6 +70,7 @@ function start(): void {
       initSecrets();
       initWindows();
       createAppMenu();
+      trackChosenFiles();
       startApp();
       // #region example
       startNotes();
@@ -71,22 +78,29 @@ function start(): void {
       startIpc();
       openWindow('main');
       [...waiting, ...targetsIn(process.argv)].forEach(open);
-      // #region updater
-      return import('./features/updater.ts').then(({ startUpdater }) => startUpdater());
-      // #endregion
     })
     .catch((error: unknown) => {
       log.error('The app could not start:', error);
       dialog.showErrorBox(`${appConfig.name} could not start`, error instanceof Error ? error.message : String(error));
       app.exit(1);
     });
+
+  // #region updater
+  // Loaded after the window has opened, and an app that cannot update still works.
+  app
+    .whenReady()
+    .then(() => import('./features/updater.ts'))
+    .then(({ startUpdater }) => startUpdater())
+    .catch((error: unknown) => log.error('Updates are not available:', error));
+  // #endregion
 }
 
 /** The deep links and files among a list of command-line arguments. */
 function targetsIn(argv: string[]): string[] {
   return argv.slice(1).filter((argument) => {
+    if (argument.startsWith('-')) return false;
     // #region example
-    if (/\.(md|markdown)$/i.test(argument)) return true;
+    if (noteExtensions.includes(path.extname(argument).slice(1).toLowerCase())) return true;
     // #endregion
     return argument.startsWith(`${appConfig.protocol}:`);
   });

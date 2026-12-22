@@ -1,6 +1,6 @@
-import { BrowserWindow, ipcMain, type IpcMainInvokeEvent } from 'electron';
+import { BrowserWindow, ipcMain, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron';
 import { contract, type AppContract } from '../../shared/contract.ts';
-import { IpcError, type EventName, type EventPayload } from '../../shared/ipc.ts';
+import type { EventName, EventPayload, RpcResult } from '../../shared/ipc.ts';
 import { isAppUrl } from './env.ts';
 import log from './log.ts';
 import { Router, type Handlers } from './router.ts';
@@ -25,19 +25,18 @@ export function implement<F extends keyof AppContract>(
  * who is calling, whether the call exists, and whether its input is valid.
  */
 export function startIpc(): void {
-  ipcMain.handle('rpc', (event, path: unknown, input: unknown) =>
-    router.dispatch(path, input, { window: trustedWindow(event) }),
-  );
+  ipcMain.handle('rpc', (event, path: unknown, input: unknown): RpcResult | Promise<RpcResult> => {
+    const window = BrowserWindow.fromWebContents(event.sender);
+    if (!window || !isTrusted(event)) {
+      return { ok: false, error: { code: 'FORBIDDEN', message: 'IPC is only available to the app’s own pages' } };
+    }
+    return router.dispatch(path, input, { window });
+  });
 }
 
-function trustedWindow(event: IpcMainInvokeEvent): BrowserWindow {
-  const frame = event.senderFrame;
-  const window = BrowserWindow.fromWebContents(event.sender);
-  const isMainFrame = frame !== null && frame === event.sender.mainFrame;
-  if (!window || !isMainFrame || !isAppUrl(frame.url)) {
-    throw new IpcError('FORBIDDEN', 'IPC is only available to the app’s own pages');
-  }
-  return window;
+/** True if a message comes from one of the app's own pages, and not from a frame inside it. */
+export function isTrusted({ sender, senderFrame }: IpcMainEvent | IpcMainInvokeEvent): boolean {
+  return senderFrame !== null && senderFrame === sender.mainFrame && isAppUrl(senderFrame.url);
 }
 
 /** Send an event to one window. */

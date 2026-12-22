@@ -11,7 +11,7 @@ export function initSecrets(): void {
   file = openUserData('secrets.json', z.record(z.string(), z.base64()), {});
 
   implement('secrets', {
-    has: (key) => key in file.value,
+    has: (key) => Object.hasOwn(file.value, key),
     set: ({ key, value }) => setSecret(key, value),
     remove: (key) => {
       const { [key]: _removed, ...rest } = file.value;
@@ -32,7 +32,7 @@ async function setSecret(key: string, value: string): Promise<void> {
 
 /** Read a secret, for example to call an API from electron/features. No IPC call exposes this. */
 export async function getSecret(key: string): Promise<string | null> {
-  const encrypted = file.value[key];
+  const encrypted = Object.hasOwn(file.value, key) ? file.value[key] : undefined;
   if (encrypted === undefined) return null;
   const { result } = await safeStorage.decryptStringAsync(Buffer.from(encrypted, 'base64'));
   return result;

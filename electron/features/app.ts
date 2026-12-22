@@ -1,14 +1,10 @@
-import { app, crashReporter, Menu } from 'electron';
+import { app, Menu } from 'electron';
 import { implement } from '../core/ipc.ts';
 import { getWindow } from '../core/windows.ts';
 import { takeCommand } from '../core/commands.ts';
 import log from '../core/log.ts';
 
 export function startApp(): void {
-  // Native crashes leave a minidump in the user data folder. To collect them,
-  // set `submitURL` and `uploadToServer: true`.
-  crashReporter.start({ uploadToServer: false });
-
   implement('app', {
     info: () => ({
       name: app.name,
@@ -22,7 +18,7 @@ export function startApp(): void {
 
     ready: (_input, { window }) => {
       window.show();
-      return window === getWindow('main') ? takeCommand() : null;
+      return window === getWindow('main') ? takeCommand(window) : null;
     },
 
     // To see the errors your users get, also send them to a service such as Sentry.

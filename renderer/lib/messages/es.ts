@@ -72,6 +72,7 @@ export const es: Messages = {
 
   'error.title': 'Algo salió mal',
   'error.retry': 'Reintentar',
+  'error.notFound': 'Esta página no existe',
   'error.browser': 'Abre esta página en Electron',
   'error.browserHint': 'Esta página solo funciona dentro de la app. Ejecuta npm run dev y usa la ventana que se abre.',
 };

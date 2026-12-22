@@ -1,3 +1,6 @@
+// #region example
+import { writeFile } from 'node:fs/promises';
+// #endregion
 import { expect, test } from './app';
 
 test('the page has no Node.js, no Electron and a sandbox', async ({ app, page }) => {
@@ -86,6 +89,41 @@ test('IPC rejects unknown calls and invalid input', async ({ page }) => {
   // #endregion
 });
 
+test('a page that does not exist says so and leads back', async ({ page }) => {
+  const response = await page.goto('app://local/missing/');
+  expect(response?.status()).toBe(404);
+  await page.getByRole('link', { name: 'Go to start' }).click();
+  await expect(page).toHaveURL('app://local/');
+});
+
+test('names that every object has are not stored secrets', async ({ page }) => {
+  const result = await page.evaluate(() => window.bridge?.invoke('secrets.has', 'constructor'));
+  expect(result).toEqual({ ok: true, data: false });
+});
+
+// #region example
+test('a page can only import files that the user chose', async ({ page, profile }) => {
+  const file = `${profile}/diary.md`;
+  await writeFile(file, '# Diary');
+  const importFile = () => page.evaluate((name) => window.bridge?.invoke('notes.import', { paths: [name] }), file);
+  expect(await importFile()).toMatchObject({ ok: false, error: { code: 'FORBIDDEN' } });
+
+  await page.evaluate(() => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    document.body.append(input);
+  });
+  const input = page.locator('input[type=file]');
+  await input.setInputFiles(file);
+  await input.evaluate((element: HTMLInputElement) => {
+    const [chosen] = element.files ?? [];
+    return chosen && window.bridge?.pathForFile(chosen);
+  });
+  expect(await importFile()).toEqual({ ok: true, data: 1 });
+  expect(await importFile()).toMatchObject({ ok: false, error: { code: 'FORBIDDEN' } });
+});
+// #endregion
+
 test('IPC refuses frames that are not the app', async ({ app, page }) => {
   const result = await app.evaluate(async ({ BrowserWindow, app: electronApp }) => {
     const window = new BrowserWindow({
@@ -93,8 +131,8 @@ test('IPC refuses frames that are not the app', async ({ app, page }) => {
       webPreferences: { preload: `${electronApp.getAppPath()}/dist/electron/preload.cjs`, sandbox: true },
     });
     await window.loadURL('data:text/html,<p>not the app</p>');
-    return window.webContents.executeJavaScript(`bridge.invoke('app.info').then(() => 'allowed', (error) => error.message)`);
+    return window.webContents.executeJavaScript(`bridge.invoke('app.info')`);
   });
-  expect(result).toContain('only available to the app');
+  expect(result).toMatchObject({ ok: false, error: { code: 'FORBIDDEN' } });
   expect(page.url()).toBe('app://local/');
 });

@@ -33,6 +33,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
+      - run: npx tsc -p bench
       - run: npm run build && npx electron-builder ${{ matrix.target }} --publish never
 
       # The last commit of version 1.
