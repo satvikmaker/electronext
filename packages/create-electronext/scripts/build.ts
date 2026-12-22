@@ -17,6 +17,7 @@ const excluded = [
   /^packages\//,
   /^website\//,
   /^docs\//,
+  /^bench\//,
   /^\.github\/(?!actions\/|workflows\/(ci|release)\.yml)/,
   /^(README|CHANGELOG|CONTRIBUTING|SECURITY|LICENSE|CODE_OF_CONDUCT)(\.md)?$/,
 ];

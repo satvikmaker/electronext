@@ -5,9 +5,9 @@ export function parseDeepLink(url: string): AppCommand | null {
   if (!URL.canParse(url)) return null;
   const { host, pathname } = new URL(url);
   // `electronext://notes/12` has host "notes" and path "/12".
-  const [area, argument] = `${host}${pathname}`.split('/').filter(Boolean);
+  const parts = `${host}${pathname}`.split('/').filter(Boolean);
 
-  switch (area) {
+  switch (parts[0]) {
     case undefined:
       return { type: 'navigate', to: '/' };
     case 'settings':
@@ -16,7 +16,7 @@ export function parseDeepLink(url: string): AppCommand | null {
     case 'new':
       return { type: 'new-note' };
     case 'notes': {
-      const id = Number(argument);
+      const id = Number(parts[1]);
       return Number.isSafeInteger(id) && id > 0 ? { type: 'open-note', id } : null;
     }
     // #endregion

@@ -179,11 +179,18 @@ async function installDependencies(directory: string): Promise<boolean> {
   // The npm that wrote the lockfile. Others may change it, and CI would reject the result.
   const { packageManager } = JSON.parse(readFileSync(path.join(directory, 'package.json'), 'utf8')) as { packageManager: string };
   const progress = spinner();
-  progress.start('Installing dependencies');
-  const { ok, output } = await run('npx', ['--yes', packageManager, 'install', '--no-audit', '--no-fund'], directory);
-  if (ok) progress.stop('Installed the dependencies');
-  else progress.error(`Could not install the dependencies:\n${output}`);
-  return ok;
+  progress.start('Installing the dependencies');
+  const install = await run('npx', ['--yes', packageManager, 'install', '--no-audit', '--no-fund'], directory);
+  if (!install.ok) {
+    progress.error(`Could not install the dependencies:\n${install.output}`);
+    return false;
+  }
+  // Electron would otherwise download itself, without a word, the first time it starts.
+  progress.message('Downloading Electron');
+  const electron = await run('npx', ['install-electron'], directory);
+  progress.stop('Installed the dependencies');
+  if (!electron.ok) log.warn(`Could not download Electron, which will be tried again when it starts:\n${electron.output}`);
+  return true;
 }
 
 async function commit(directory: string): Promise<void> {

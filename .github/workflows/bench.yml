@@ -1,0 +1,59 @@
+name: Benchmark
+
+# Packages ElectroNext, its previous version and nextron's default template on
+# the same machine and measures all three. The website quotes these numbers.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['bench/**', '.github/workflows/bench.yml']
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  measure:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: --linux AppImage
+            display: xvfb-run -a
+          - os: macos-latest
+            target: --mac dmg
+          - os: windows-latest
+            target: --win nsis
+    runs-on: ${{ matrix.os }}
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: false
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: npm run build && npx electron-builder ${{ matrix.target }} --publish never
+
+      # The last commit of version 1.
+      - run: |
+          git fetch --depth 1 origin 05a07a1cc3435f6092bd35c12ecfd8d85338d9df
+          git worktree add ../v1 FETCH_HEAD
+          cd ../v1
+          npx --yes "$(node -p "require('./package.json').packageManager")" ci
+          npm run build && npm run clean:sourcemaps
+          npx electron-builder ${{ matrix.target }} --publish never
+
+      - run: |
+          cd ..
+          npx --yes create-nextron-app@5.5.0 nextron --example basic-lang-typescript
+          cd nextron
+          npm install
+          npx nextron build --no-pack
+          npx electron-builder ${{ matrix.target }} --publish never
+
+      - run: ${{ matrix.display }} node bench/measure.ts "ElectroNext 2=." "ElectroNext 1=../v1" "nextron 10=../nextron" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: bench-${{ matrix.os }}
+          path: bench-*.json
