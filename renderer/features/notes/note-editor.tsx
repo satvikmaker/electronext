@@ -80,11 +80,18 @@ function useAutosave(id: number) {
   const pending = useRef<Draft | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const flush = useRef(() => {
+  const flush = useRef(async () => {
     clearTimeout(timer.current);
     const draft = pending.current;
+    if (!draft) return;
     pending.current = null;
-    return draft ? api.notes.update({ id, ...draft }) : Promise.resolve();
+    try {
+      await api.notes.update({ id, ...draft });
+    } catch (error) {
+      // Still unsaved, so the next edit or closing the note tries again.
+      pending.current ??= draft;
+      throw error;
+    }
   });
 
   useEffect(() => {
