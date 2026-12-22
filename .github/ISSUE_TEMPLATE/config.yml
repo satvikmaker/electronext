@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security problem in private
+    url: https://github.com/satvikmaker/electronext/security/advisories/new
+    about: Please do not open a public issue for it.
+  - name: Documentation
+    url: https://satvikmaker.github.io/electronext/
+    about: Guides, comparisons and answers to common questions.

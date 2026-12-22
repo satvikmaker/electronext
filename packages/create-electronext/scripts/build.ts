@@ -19,7 +19,9 @@ const excluded = [
   /^docs\//,
   /^bench\//,
   /^\.github\/(?!actions\/|workflows\/(ci|release)\.yml)/,
-  /^(README|CHANGELOG|CONTRIBUTING|SECURITY|LICENSE|CODE_OF_CONDUCT)(\.md)?$/,
+  /^(README|CHANGELOG|CONTRIBUTING|SECURITY|LICENSE)(\.md)?$/,
+  // Storybook keeps one for each project, and writes it when it first runs there.
+  /^\.storybook\/storybook\.lock$/,
 ];
 
 rmSync(template, { recursive: true, force: true });

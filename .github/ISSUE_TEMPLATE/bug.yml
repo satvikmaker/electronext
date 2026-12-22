@@ -1,0 +1,33 @@
+name: Something does not work
+description: A problem in the template, the create command or the documentation
+labels: [bug]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can it be repeated?
+      description: Start from a new project if you can, and include the command that made it.
+      placeholder: |
+        npm create electronext@latest my-app -- --yes
+        …
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      placeholder: Windows 11, Node.js 24.24.0, ElectroNext 2.0.0
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: From the terminal, or from the log file of the app.
+      render: text
