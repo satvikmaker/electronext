@@ -10,6 +10,17 @@ export function bridge(): Bridge {
 /** Everything the main process offers: `await api.notes.get(1)`, `api.notes.onChanged(…)`. */
 export const api = createClient<AppContract>({
   invoke: (path, input) => bridge().invoke(path, input),
-  // A normal browser has no events. `BrowserNotice` explains that, and throwing here would hide it.
-  subscribe: (name, listener) => window.bridge?.subscribe(name, listener) ?? (() => {}),
+  subscribe: (name, listener) => {
+    // A normal browser has no events. Calls fail there, and the page says why.
+    if (!window.bridge) return () => {};
+    return window.bridge.subscribe(name, (payload) => {
+      try {
+        listener(payload);
+      } catch (error) {
+        // Left alone, it would surface in the preload, out of reach of the page's
+        // error handler, and the listeners after this one would not run.
+        window.reportError(error);
+      }
+    });
+  },
 });
