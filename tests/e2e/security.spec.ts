@@ -1,5 +1,6 @@
 // #region example
 import { writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 // #endregion
 import { expect, test } from './app';
 
@@ -103,7 +104,7 @@ test('names that every object has are not stored secrets', async ({ page }) => {
 
 // #region example
 test('a page can only import files that the user chose', async ({ page, profile }) => {
-  const file = `${profile}/diary.md`;
+  const file = join(profile, 'diary.md');
   await writeFile(file, '# Diary');
   const importFile = () => page.evaluate((name) => window.bridge?.invoke('notes.import', { paths: [name] }), file);
   expect(await importFile()).toMatchObject({ ok: false, error: { code: 'FORBIDDEN' } });

@@ -67,8 +67,11 @@ function start(): void {
       serveRenderer();
       secureContents();
       initSettings();
-      initSecrets();
       initWindows();
+      // The page starts in its own process, so it loads while the rest is set up.
+      // Its first call is only answered after this function has finished.
+      openWindow('main');
+      initSecrets();
       createAppMenu();
       trackChosenFiles();
       startApp();
@@ -76,7 +79,6 @@ function start(): void {
       startNotes();
       // #endregion
       startIpc();
-      openWindow('main');
       [...waiting, ...targetsIn(process.argv)].forEach(open);
     })
     .catch((error: unknown) => {

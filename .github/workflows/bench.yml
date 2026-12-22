@@ -1,7 +1,7 @@
 name: Benchmark
 
-# Packages ElectroNext, its previous version and nextron's default template on
-# the same machine and measures all three. The website quotes these numbers.
+# Packages ElectroNext with and without its example, its previous version and
+# nextron's default template on the same machine, and measures all of them. The website quotes these numbers.
 on:
   workflow_dispatch:
   pull_request:
@@ -46,16 +46,32 @@ jobs:
           # It was published without a repository to release to, which electron-builder needs.
           npx electron-builder ${{ matrix.target }} --publish never -c.publish.owner=satvikmaker -c.publish.repo=electronext
 
+      # What `npm create electronext -- --blank` makes: an app with one empty page.
+      - working-directory: packages/create-electronext
+        run: |
+          npm ci
+          npm run build
+          node dist/index.js ../../../blank --yes --blank --no-updater --no-storybook --no-git
+          cd ../../../blank
+          npm run build
+          npx electron-builder ${{ matrix.target }} --publish never
+
+      # What `create-nextron-app` makes from its TypeScript example. It downloads
+      # the example through GitHub's API, which refuses busy runners, so copy it.
       - run: |
-          cd ..
-          npx --yes create-nextron-app@5.5.0 nextron --example basic-lang-typescript
-          cd nextron
+          git init -q ../nextron-source
+          cd ../nextron-source
+          git fetch -q --depth 1 https://github.com/saltyshiomix/nextron a5ba84c9fd1f4d3be39cbc4c31cae7c49148c99d
+          git checkout -q FETCH_HEAD
+          cp -R examples/_template/ts ../nextron
+          cp -R examples/basic-lang-typescript/. ../nextron
+          cd ../nextron
           npm install
           npx nextron build --no-pack
           # Its icons are for macOS and Windows, and cannot be converted on Linux.
           npx electron-builder ${{ matrix.target }} --publish never -c.linux.icon="$GITHUB_WORKSPACE/resources/icon.png"
 
-      - run: ${{ matrix.display }} node bench/measure.ts "ElectroNext 2=." "ElectroNext 1=../v1" "nextron 10=../nextron" | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: ${{ matrix.display }} node bench/measure.ts "ElectroNext 2, blank=../blank" "nextron 10, default=../nextron" "ElectroNext 2, notes app=." "ElectroNext 1, demo app=../v1" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         with:
           name: bench-${{ matrix.os }}
