@@ -21,16 +21,16 @@ export function initSecrets(): void {
 }
 
 async function setSecret(key: string, value: string): Promise<void> {
-  // Refusing is the point: a fallback that stores the text readably would look
-  // the same to the caller, who would never learn that it was not protected.
-  if (!(await safeStorage.isAsyncEncryptionAvailable())) {
+  const encrypted = (await safeStorage.isAsyncEncryptionAvailable()) && (await safeStorage.encryptStringAsync(value));
+  // On Linux without a secret service, Chromium encrypts with a key that is published
+  // in its source code and marks the result with "v10". That protects nothing.
+  if (!encrypted || (process.platform === 'linux' && encrypted.toString('latin1', 0, 3) === 'v10')) {
     throw new IpcError('UNAVAILABLE', 'The system keychain is not available, so the secret was not saved');
   }
-  const encrypted = await safeStorage.encryptStringAsync(value);
   file.set({ ...file.value, [key]: encrypted.toString('base64') });
 }
 
-/** Read a secret. For the main process only: no IPC call exposes this. */
+/** Read a secret, for example to call an API from electron/features. No IPC call exposes this. */
 export async function getSecret(key: string): Promise<string | null> {
   const encrypted = file.value[key];
   if (encrypted === undefined) return null;
