@@ -8,11 +8,11 @@ import log from './log.ts';
 export function registerDeepLinks(): void {
   // In development the executable is Electron itself, so Windows also needs the folder to start it with.
   const [, entry] = process.argv;
-  if (process.defaultApp && entry) {
-    app.setAsDefaultProtocolClient(appConfig.protocol, process.execPath, [path.resolve(entry)]);
-  } else {
-    app.setAsDefaultProtocolClient(appConfig.protocol);
-  }
+  const registered =
+    process.defaultApp && entry
+      ? app.setAsDefaultProtocolClient(appConfig.protocol, process.execPath, [path.resolve(entry)])
+      : app.setAsDefaultProtocolClient(appConfig.protocol);
+  if (!registered) log.warn(`The system refused to open ${appConfig.protocol}: links with this app`);
 }
 
 export function openDeepLink(url: string): void {

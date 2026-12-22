@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { protocol } from 'electron';
 import { rendererDir, rendererUrl } from './env.ts';
+import log from './log.ts';
 import { mimeType, resolveFile } from './static-files.ts';
 
 const scheme = rendererUrl.protocol.slice(0, -1);
@@ -40,6 +41,8 @@ async function readIfExists(file: string): Promise<Buffer<ArrayBuffer> | null> {
     return await readFile(file);
   } catch (error) {
     if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return null;
+    // Electron fails the request, but reports the reason to the console only.
+    log.error(`Could not read ${file}:`, error);
     throw error;
   }
 }

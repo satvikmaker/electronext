@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { BrowserWindow, nativeTheme, screen, type BrowserWindowConstructorOptions } from 'electron';
+import { app, BrowserWindow, dialog, nativeTheme, screen, type BrowserWindowConstructorOptions } from 'electron';
 import { z } from 'zod';
 import { electronDir, rendererUrl } from './env.ts';
 import type { JsonFile } from './json-file.ts';
@@ -106,11 +106,15 @@ export function openWindow(name: WindowName): BrowserWindow {
   window.on('closed', () => windows.delete(name));
 
   recoverFromCrashes(window);
+  // Without its preload the page takes itself for a website in a normal browser.
+  window.webContents.on('preload-error', (_event, file, error) => log.error(`${file} failed:`, error));
   // `app.ready` shows the window. If the page never calls it, show the window
   // anyway, or the app would seem not to start.
   window.webContents.once('did-finish-load', () => {
     setTimeout(() => {
-      if (!window.isDestroyed() && !window.isVisible()) window.show();
+      if (window.isDestroyed() || window.isVisible()) return;
+      log.warn(`The page of the ${name} window loaded but never became ready`);
+      window.show();
     }, 3_000);
   });
 
@@ -130,7 +134,7 @@ function visibleBounds(name: WindowName) {
   return overlapX >= 100 && overlapY >= 100 ? saved : undefined;
 }
 
-/** Reload a crashed page, but not in a loop. */
+/** Reload a crashed page, but not in a loop: the second time, tell the user. */
 function recoverFromCrashes(window: BrowserWindow): void {
   let lastCrash = 0;
   window.webContents.on('render-process-gone', (_event, details) => {
@@ -139,6 +143,7 @@ function recoverFromCrashes(window: BrowserWindow): void {
     const crashedRecently = Date.now() - lastCrash < 60_000;
     lastCrash = Date.now();
     if (!crashedRecently) window.reload();
+    else dialog.showErrorBox(`${app.name} keeps crashing`, `Restart the app to try again. Details are in ${log.transports.file.getFile().path}`);
   });
 }
 

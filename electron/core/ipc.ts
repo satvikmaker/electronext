@@ -28,6 +28,7 @@ export function startIpc(): void {
   ipcMain.handle('rpc', (event, path: unknown, input: unknown): RpcResult | Promise<RpcResult> => {
     const window = BrowserWindow.fromWebContents(event.sender);
     if (!window || !isTrusted(event)) {
+      log.warn(`Refused a call from ${event.senderFrame?.url ?? 'a page that is gone'}`);
       return { ok: false, error: { code: 'FORBIDDEN', message: 'IPC is only available to the app’s own pages' } };
     }
     return router.dispatch(path, input, { window });
