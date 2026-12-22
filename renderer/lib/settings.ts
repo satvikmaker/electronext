@@ -10,7 +10,6 @@ const getSnapshot = (): Settings => (current ??= window.bridge?.settings ?? defa
 const getServerSnapshot = (): Settings => defaultSettings;
 
 function subscribe(onChange: () => void): () => void {
-  if (!window.bridge) return () => {};
   return api.settings.onChanged((settings) => {
     current = settings;
     onChange();

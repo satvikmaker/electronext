@@ -12,7 +12,7 @@ export function FileDrop({ children }: { children: ReactNode }) {
   const [progress, setProgress] = useState<ImportProgress | null>(null);
   const finished = progress !== null && progress.done === progress.total;
 
-  useEffect(() => (window.bridge ? api.notes.onImportProgress(setProgress) : undefined), []);
+  useEffect(() => api.notes.onImportProgress(setProgress), []);
 
   useEffect(() => {
     if (!finished) return;
