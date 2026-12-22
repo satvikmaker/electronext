@@ -33,7 +33,7 @@ npm run dev
 
    ```ts
    files: {
-     count: call(z.object({ folder: z.string() })).returns<number>(),
+     saveText: call(z.object({ name: z.string(), text: z.string() })).returns<boolean>(),
    },
    ```
 
@@ -42,7 +42,12 @@ npm run dev
    ```ts
    export function startFiles(): void {
      implement('files', {
-       count: async ({ folder }) => (await readdir(folder)).length,
+       saveText: async ({ name, text }, { window }) => {
+         const { canceled, filePath } = await dialog.showSaveDialog(window, { defaultPath: name });
+         if (canceled) return false;
+         await writeFile(filePath, text);
+         return true;
+       },
      });
    }
    ```
@@ -50,7 +55,7 @@ npm run dev
 3. Use it in the renderer, fully typed:
 
    ```ts
-   const count = await api.files.count({ folder });
+   const saved = await api.files.saveText({ name: 'report.csv', text });
    ```
 
 ## Release
