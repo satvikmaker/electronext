@@ -63,12 +63,13 @@ const title = z.string().max(300);
 const body = z.string().max(5_000_000);
 // #endregion
 
+/** `Settings` is in settings.ts because the renderer must not load zod. `satisfies` keeps the fields in step. */
 export const settingsSchema = z.object({
   theme: z.enum(themes),
   locale: z.enum(locales),
   spellcheck: z.boolean(),
   openAtLogin: z.boolean(),
-});
+} satisfies Record<keyof Settings, z.ZodType>);
 
 export const contract = {
   app: {
