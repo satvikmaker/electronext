@@ -16,6 +16,8 @@
       "error",
       { "allowForKnownSafeCalls": [{ "from": "package", "package": "node:test", "name": "test" }] }
     ],
+    // In a cycle, which module runs first depends on which file was imported first.
+    "import/no-cycle": "error",
     "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }],
     "promise/always-return": "off",
     // Files are read one after another on purpose, to keep memory flat.
