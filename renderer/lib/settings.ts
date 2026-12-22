@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from 'react';
 import { defaultSettings, type Settings } from '../../shared/settings.ts';
-import { api, bridge } from './api';
+import { api } from './api';
 
 let current: Settings | undefined;
 
@@ -26,7 +26,7 @@ export function useSettings(): Settings {
 export function usePlatform(): NodeJS.Platform | null {
   return useSyncExternalStore(
     () => () => {},
-    () => (window.bridge ? bridge().platform : null),
+    () => window.bridge?.platform ?? null,
     () => null,
   );
 }

@@ -1,5 +1,5 @@
 import { app } from 'electron';
-import electronUpdater from 'electron-updater';
+import { autoUpdater } from 'electron-updater';
 import type { UpdateState } from '../../shared/contract.ts';
 import { broadcast, implement } from '../core/ipc.ts';
 import log from '../core/log.ts';
@@ -18,8 +18,6 @@ function setState(next: UpdateState): void {
  * as soon as the user agrees. Only a packaged app can update itself.
  */
 export function startUpdater(): void {
-  // A CommonJS package whose export is a getter, so it has no named import.
-  const { autoUpdater } = electronUpdater;
   const canUpdate = app.isPackaged && autoUpdater.isUpdaterActive();
   if (!canUpdate) state = { status: 'unsupported' };
 
