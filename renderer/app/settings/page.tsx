@@ -43,7 +43,7 @@ export default function SettingsPage() {
                     role="radio"
                     aria-checked={settings.theme === theme}
                     onClick={() => update({ theme })}
-                    className="rounded px-2.5 py-1 font-medium text-quiet transition-colors aria-checked:bg-raised aria-checked:text-ink aria-checked:shadow-sm"
+                    className="rounded-sm px-2.5 py-1 font-medium text-quiet transition-colors aria-checked:bg-raised aria-checked:text-ink aria-checked:shadow-sm"
                   >
                     {t(`theme.${theme}`)}
                   </button>

@@ -58,7 +58,7 @@ function Shortcuts() {
       {shortcuts.map(([label, keys]) => (
         <div key={label} className="contents">
           <dt>{label}</dt>
-          <dd className="justify-self-end rounded border border-line px-1.5 py-0.5 text-xs text-ink">{keys}</dd>
+          <dd className="justify-self-end rounded-sm border border-line px-1.5 py-0.5 text-xs text-ink">{keys}</dd>
         </div>
       ))}
     </dl>

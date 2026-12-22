@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type SubmitEvent } from 'react';
 import { api } from '@/lib/api';
 import { useTranslate } from '@/lib/i18n';
 import { Button } from './button';
@@ -16,7 +16,7 @@ export function SecretField({ name, label }: { name: string; label: string }) {
     void api.secrets.has(name).then(setStored);
   }, [name]);
 
-  async function save(event: FormEvent) {
+  async function save(event: SubmitEvent) {
     event.preventDefault();
     try {
       await api.secrets.set({ key: name, value });

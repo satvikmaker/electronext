@@ -78,10 +78,10 @@
 
 /* The window is dragged by its top strip. Controls inside it opt out. */
 @utility drag {
-  -webkit-app-region: drag;
+  app-region: drag;
 
   & :is(button, input, a, select, [role='button']) {
-    -webkit-app-region: no-drag;
+    app-region: no-drag;
   }
 }
 
