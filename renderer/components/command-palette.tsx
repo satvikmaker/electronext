@@ -87,6 +87,7 @@ function Palette({ onDone }: { onDone: () => void }) {
             setActive(0);
           }}
           placeholder={t('palette.placeholder')}
+          maxLength={200}
           className="h-12 grow bg-transparent text-[15px] text-ink outline-none placeholder:text-quiet"
         />
       </label>

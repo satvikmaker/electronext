@@ -14,6 +14,7 @@ import { requestNote, selectNote } from './selection';
 
 interface NoteListProps {
   notes: NoteSummary[] | undefined;
+  error: Error | undefined;
   search: string;
   onSearch: (search: string) => void;
   selected: number | null;
@@ -21,7 +22,7 @@ interface NoteListProps {
   onOpen: () => void;
 }
 
-export function NoteList({ notes, search, onSearch, selected, onOpen }: NoteListProps) {
+export function NoteList({ notes, error, search, onSearch, selected, onOpen }: NoteListProps) {
   const t = useTranslate();
   const platform = usePlatform();
   const searchInput = useRef<HTMLInputElement>(null);
@@ -54,10 +55,12 @@ export function NoteList({ notes, search, onSearch, selected, onOpen }: NoteList
           value={search}
           onChange={(event) => onSearch(event.target.value)}
           placeholder={t('notes.search')}
+          maxLength={200}
           className="min-w-0 grow bg-transparent text-ink outline-none placeholder:text-quiet"
         />
       </label>
 
+      {error && <p role="alert" className="selectable px-4 pb-2 text-danger">{error.message}</p>}
       {notes?.length === 0 ? (
         <div className="grow px-4 pt-6 text-center">
           <p className="font-medium">{search ? t('notes.noMatch', { query: search }) : t('notes.empty')}</p>

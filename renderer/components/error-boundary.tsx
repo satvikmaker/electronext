@@ -1,15 +1,9 @@
 'use client';
 
 import { Component, type ReactNode } from 'react';
-import { api } from '@/lib/api';
 import { useTranslate } from '@/lib/i18n';
+import { reportError } from '@/lib/report-error';
 import { Button } from './button';
-
-/** Write an error to the app's log file, next to those of the main process. */
-export function reportError(problem: unknown): void {
-  const { message, stack } = problem instanceof Error ? problem : new Error(String(problem));
-  api.app.reportError({ message, ...(stack && { stack }) }).catch(console.error);
-}
 
 export class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
   override state = { error: null as Error | null };

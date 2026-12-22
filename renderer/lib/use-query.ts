@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { reportError } from './report-error';
 
 interface QueryState<T> {
   data: T | undefined;
@@ -13,6 +14,7 @@ interface QueryState<T> {
  *   const { data: notes } = useQuery(api.notes.list, { search }, api.notes.onChanged);
  *
  * The last data stays on screen while new data loads, so lists do not flicker.
+ * A failure is logged here; showing `error` is up to the component.
  */
 export function useQuery<Input, Output>(
   call: (input: Input) => Promise<Output>,
@@ -33,6 +35,7 @@ export function useQuery<Input, Output>(
           if (request === latest) setState({ data, error: undefined });
         },
         (error: Error) => {
+          reportError(error);
           if (request === latest) setState((previous) => ({ ...previous, error }));
         },
       );

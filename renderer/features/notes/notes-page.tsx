@@ -13,7 +13,7 @@ import { useSelectedNote } from './selection';
 export function NotesPage() {
   const selected = useSelectedNote();
   const [search, setSearch] = useState('');
-  const { data: notes } = useQuery(api.notes.list, { search }, api.notes.onChanged);
+  const { data: notes, error } = useQuery(api.notes.list, { search }, api.notes.onChanged);
   const editor = useRef<HTMLElement>(null);
 
   return (
@@ -21,6 +21,7 @@ export function NotesPage() {
       <div className="grid h-full grid-cols-[272px_1fr]">
         <NoteList
           notes={notes}
+          error={error}
           search={search}
           onSearch={setSearch}
           selected={selected}
