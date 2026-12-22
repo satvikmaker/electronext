@@ -30,7 +30,7 @@ export const features = {
     label: 'Storybook',
     hint: 'Build components outside the app',
     files: ['.storybook', 'renderer/components/button.stories.tsx', 'renderer/components/switch.stories.tsx'],
-    packages: ['@storybook/nextjs', 'storybook'],
+    packages: ['@storybook/nextjs-vite', 'storybook', 'vite'],
     scripts: ['storybook', 'build:storybook'],
   },
 } as const;
