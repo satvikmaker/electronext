@@ -1,16 +1,13 @@
 'use client';
 
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { useEffect, useEffectEvent, type ReactNode } from 'react';
-import type { AppCommand } from '../../shared/contract.ts';
 import { api } from '@/lib/api';
+import { useRunCommand } from '@/lib/commands';
 import { useTranslate } from '@/lib/i18n';
 import { usePlatform, useSettings } from '@/lib/settings';
 import { CommandPalette } from './command-palette';
 import { ErrorBoundary, reportError } from './error-boundary';
-// #region example
-import { requestNote } from '@/features/notes/selection';
-// #endregion
 
 /** What every window has in common: errors, language, and commands from the main process. */
 export function AppFrame({ children }: { children: ReactNode }) {
@@ -47,25 +44,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
 
 /** Tells the main process that the window can be shown, then does what it asks. */
 function MainProcessCommands() {
-  const router = useRouter();
-
-  const run = useEffectEvent((command: AppCommand) => {
-    switch (command.type) {
-      case 'navigate':
-        router.push(command.to);
-        break;
-      // #region example
-      case 'new-note':
-        requestNote('new');
-        router.push('/');
-        break;
-      case 'open-note':
-        requestNote(command.id);
-        router.push('/');
-        break;
-      // #endregion
-    }
-  });
+  const run = useEffectEvent(useRunCommand());
 
   useEffect(() => {
     const unsubscribe = api.app.onCommand(run);

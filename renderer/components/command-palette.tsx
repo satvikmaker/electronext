@@ -1,13 +1,12 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { themes } from '../../shared/settings.ts';
 import { api } from '@/lib/api';
+import { useRunCommand } from '@/lib/commands';
 import { useTranslate } from '@/lib/i18n';
 import { CommandIcon, SearchIcon } from './icons';
 // #region example
-import { requestNote } from '@/features/notes/selection';
 import { useQuery } from '@/lib/use-query';
 import { NoteIcon } from './icons';
 // #endregion
@@ -122,15 +121,15 @@ function Palette({ onDone }: { onDone: () => void }) {
 /** Add your own commands here. */
 function useItems(query: string): Item[] {
   const t = useTranslate();
-  const router = useRouter();
+  const run = useRunCommand();
   const icon = <CommandIcon />;
 
   const commands: Item[] = [
     // #region example
-    { id: 'new-note', label: t('notes.new'), icon, run: () => (requestNote('new'), router.push('/')) },
+    { id: 'new-note', label: t('notes.new'), icon, run: () => run({ type: 'new-note' }) },
     // #endregion
-    { id: 'home', label: t('command.home'), icon, run: () => router.push('/') },
-    { id: 'settings', label: t('command.settings'), icon, run: () => router.push('/settings') },
+    { id: 'home', label: t('command.home'), icon, run: () => run({ type: 'navigate', to: '/' }) },
+    { id: 'settings', label: t('command.settings'), icon, run: () => run({ type: 'navigate', to: '/settings' }) },
     ...themes.map((theme) => ({
       id: `theme-${theme}`,
       label: t('command.theme', { theme: t(`theme.${theme}`) }),
@@ -147,7 +146,7 @@ function useItems(query: string): Item[] {
       id: `note-${note.id}`,
       label: note.title || t('notes.untitled'),
       icon: <NoteIcon />,
-      run: () => (requestNote(note.id), router.push('/')),
+      run: () => run({ type: 'open-note', id: note.id }),
     })),
   );
   // #endregion
