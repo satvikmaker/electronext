@@ -77,8 +77,13 @@ export interface Transport {
   subscribe(name: string, listener: (payload: unknown) => void): () => void;
 }
 
-/** Turn a transport into a typed client. Events are the methods named `on…`. */
-export function createClient<C extends Contract>(transport: Transport): Client<C> {
+/** Events are named `on…` and calls are not: the client has only the name to tell them apart. */
+type Named<C> = {
+  [F in keyof C]: { [M in keyof C[F]]: M extends `on${Capitalize<string>}` ? Event : Call };
+};
+
+/** Turn a transport into a typed client. */
+export function createClient<C extends Contract & Named<C>>(transport: Transport): Client<C> {
   const method = (path: string, isEvent: boolean) =>
     isEvent
       ? (listener: (payload: unknown) => void) => transport.subscribe(path, listener)
