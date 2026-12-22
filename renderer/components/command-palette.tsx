@@ -42,7 +42,9 @@ export function CommandPalette() {
   return (
     <dialog
       ref={dialog}
-      onClose={() => setIsOpen(false)}
+      onCancel={() => setIsOpen(false)}
+      // Arrives a moment after Escape. By then the palette may have been opened again.
+      onClose={(event) => setIsOpen(event.currentTarget.open)}
       onClick={(event) => event.target === dialog.current && setIsOpen(false)}
       className="mx-auto mt-[14vh] w-full max-w-lg overflow-hidden rounded-xl border border-line bg-raised text-ink shadow-2xl backdrop:bg-black/30"
     >

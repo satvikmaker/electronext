@@ -1,0 +1,82 @@
+name: Starter kit
+
+# Checks that what `npm create electronext` produces works, with every combination of features.
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: starter-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm install --global "$(node -p "require('./package.json').packageManager")"
+      - run: npm ci
+        working-directory: packages/create-electronext
+      - run: npm run typecheck && npm test && npm pack
+        working-directory: packages/create-electronext
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package
+          path: packages/create-electronext/*.tgz
+
+  # Lint, types and unit tests for all eight combinations.
+  combinations:
+    needs: pack
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        example: ['', --blank]
+        updater: ['', --no-updater]
+        storybook: ['', --no-storybook]
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v8
+        with:
+          name: package
+      - run: npx --yes ./create-electronext-*.tgz my-app --yes ${{ matrix.example }} ${{ matrix.updater }} ${{ matrix.storybook }}
+      - run: npm run lint && npm run typecheck && npm test
+        working-directory: my-app
+      # Must pass in the project's own CI, which starts from the lockfile.
+      - run: npx --yes "$(node -p "require('./package.json').packageManager")" ci --dry-run
+        working-directory: my-app
+
+  # The full build, packaging and e2e tests on every system.
+  app:
+    needs: pack
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        options: ['', --blank --no-updater --no-storybook]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v8
+        with:
+          name: package
+      - run: npx --yes ./create-electronext-*.tgz "my app" --yes ${{ matrix.options }}
+      - run: npm run pack
+        working-directory: my app
+      - run: ${{ runner.os == 'Linux' && 'xvfb-run -a ' || '' }}npm run test:e2e
+        working-directory: my app

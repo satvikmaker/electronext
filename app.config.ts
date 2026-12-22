@@ -11,8 +11,6 @@ export const appConfig = {
   slug: 'electronext',
   /** Deep links: electronext://settings */
   protocol: 'electronext',
-  /** Contact shown in the Linux packages. */
-  maintainer: 'satvikmaker <satvikmaker@users.noreply.github.com>',
   copyright: 'Copyright © 2026 Satvik Jagannath',
   /** GitHub repository that releases are published to and updates come from. */
   repository: { owner: 'satvikmaker', name: 'electronext' },

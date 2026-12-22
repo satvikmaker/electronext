@@ -1,9 +1,10 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { ElectronApplication, Page } from '@playwright/test';
-import { expect, launch, test } from './app';
+import { appConfig } from '../../app.config';
+import { expect, test } from './app';
 
-const list = (page: Page) => page.getByRole('listbox', { name: 'Go to notes' });
+const list = (page: Page) => page.getByRole('listbox', { name: 'Notes' });
 
 async function write(page: Page, title: string, body: string) {
   await page.getByRole('button', { name: 'New note' }).click();
@@ -22,29 +23,27 @@ function chooseFromNextMenu(app: ElectronApplication, label: string) {
   }, label);
 }
 
-test('a note is saved and is still there after a restart', async ({ profile }) => {
-  let app = await launch(profile);
+test('a note is saved and is still there after a restart', async ({ launch }) => {
+  let app = await launch();
   await write(await app.firstWindow(), 'Persistent', 'Still here');
   await app.close();
 
-  app = await launch(profile);
+  app = await launch();
   const page = await app.firstWindow();
   await list(page).getByText('Persistent').click();
   await expect(page.getByLabel('Start writing')).toHaveValue('Still here');
-  await app.close();
 });
 
-test('the last keystrokes are saved when the window closes at once', async ({ profile }) => {
-  let app = await launch(profile);
+test('the last keystrokes are saved when the window closes at once', async ({ launch }) => {
+  let app = await launch();
   let page = await app.firstWindow();
   await page.getByRole('button', { name: 'New note' }).click();
   await page.getByLabel('Title').fill('Closed in a hurry');
   await app.close();
 
-  app = await launch(profile);
+  app = await launch();
   page = await app.firstWindow();
   await expect(list(page).getByText('Closed in a hurry')).toBeVisible();
-  await app.close();
 });
 
 test('search narrows the list', async ({ page }) => {
@@ -91,29 +90,27 @@ test('quick capture saves to the main window', async ({ app, page }) => {
   await page.evaluate(() => window.bridge?.invoke('notes.openQuickCapture', undefined));
   const quick = await opened;
   await quick.getByRole('textbox').fill('Call the bank\nBefore five');
-  const closed = quick.waitForEvent('close');
-  await quick.keyboard.press('ControlOrMeta+Enter');
-  await closed;
+  await quick.getByRole('button', { name: 'Save' }).click();
+  await expect.poll(() => quick.isClosed()).toBe(true);
   await expect(list(page).getByText('Call the bank')).toBeVisible();
 });
 
 test('a deep link opens its note, also from another page', async ({ app, page }) => {
   await write(page, 'Linked', 'Found by its link');
   await page.getByRole('link', { name: 'Settings' }).click();
-  await app.evaluate(({ app: electronApp }) => {
-    electronApp.emit('second-instance', {}, ['app', 'electronext://notes/1']);
-  });
+  await app.evaluate(({ app: electronApp }, link) => {
+    electronApp.emit('second-instance', {}, ['app', link]);
+  }, `${appConfig.protocol}://notes/1`);
   await expect(page.getByLabel('Start writing')).toHaveValue('Found by its link');
 });
 
-test('a link that starts the app is followed once the window is ready', async ({ profile }) => {
-  let app = await launch(profile);
+test('a link that starts the app is followed once the window is ready', async ({ launch }) => {
+  let app = await launch();
   await write(await app.firstWindow(), 'Cold start', 'Opened from outside');
   await app.close();
 
-  app = await launch(profile, ['electronext://notes/1']);
+  app = await launch(`${appConfig.protocol}://notes/1`);
   await expect((await app.firstWindow()).getByLabel('Start writing')).toHaveValue('Opened from outside');
-  await app.close();
 });
 
 test('the palette finds notes and runs commands from the keyboard', async ({ page }) => {

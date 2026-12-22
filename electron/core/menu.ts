@@ -49,7 +49,7 @@ export function createAppMenu(): void {
     {
       role: 'help',
       submenu: [
-        { label: 'Documentation', click: () => openExternal(`https://${owner}.github.io/${name}/`) },
+        { label: 'Documentation', click: () => openExternal(`https://github.com/${owner}/${name}#readme`) },
         { label: 'Report an Issue', click: () => openExternal(`https://github.com/${owner}/${name}/issues`) },
       ],
     },

@@ -69,7 +69,7 @@ export function NoteList({ notes, search, onSearch, selected, onOpen }: NoteList
           {!search && <p className="mt-1 text-quiet">{t('notes.emptyHint')}</p>}
         </div>
       ) : (
-        <ul role="listbox" aria-label={t('command.home')} tabIndex={0} className="grow space-y-px overflow-y-auto px-2 pb-2 outline-none">
+        <ul role="listbox" aria-label={t('notes.list')} tabIndex={0} className="grow space-y-px overflow-y-auto px-2 pb-2 outline-none">
           {notes?.map((note) => <NoteItem key={note.id} note={note} selected={note.id === selected} />)}
         </ul>
       )}

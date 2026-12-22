@@ -1,11 +1,11 @@
 import type { Messages } from './en';
 
 export const es: Messages = {
-  'palette.placeholder': 'Buscar notas y comandos',
+  'palette.placeholder': 'Escribe para buscar',
   'palette.empty': 'Nada coincide con «{query}»',
   'palette.commands': 'Comandos',
   'command.settings': 'Abrir ajustes',
-  'command.home': 'Ir a las notas',
+  'command.home': 'Ir al inicio',
   'command.theme': 'Tema: {theme}',
 
   'settings.title': 'Ajustes',
@@ -42,6 +42,7 @@ export const es: Messages = {
   // #endregion
 
   // #region example
+  'notes.list': 'Notas',
   'notes.new': 'Nueva nota',
   'notes.search': 'Buscar',
   'notes.untitled': 'Sin título',

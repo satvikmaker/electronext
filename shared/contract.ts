@@ -16,12 +16,11 @@ const nothing = z.void();
 
 /** Something the user asked for from a menu, a deep link or a shortcut. */
 export type AppCommand =
-  | { type: 'navigate'; to: '/' | '/settings' }
   // #region example
   | { type: 'new-note' }
   | { type: 'open-note'; id: number }
   // #endregion
-  ;
+  | { type: 'navigate'; to: '/' | '/settings' };
 
 export interface AppInfo {
   name: string;

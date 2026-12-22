@@ -1,6 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { expect, launch, test } from './app';
+import { expect, test } from './app';
 
 test('the theme changes every window and the native parts of the app', async ({ app, page }) => {
   await page.getByRole('link', { name: 'Settings' }).click();
@@ -12,27 +12,24 @@ test('the theme changes every window and the native parts of the app', async ({ 
   }
 });
 
-test('the saved language and theme are there from the first frame', async ({ profile }) => {
+test('the saved language and theme are there from the first frame', async ({ launch, profile }) => {
   await writeFile(path.join(profile, 'settings.json'), JSON.stringify({ locale: 'es', theme: 'dark' }));
-  const app = await launch(profile);
+  const app = await launch();
   const page = await app.firstWindow();
-  await expect(page.getByText('Aún no hay notas')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Ajustes' })).toBeVisible();
   expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(17, 18, 20)');
   expect(await page.evaluate(() => document.documentElement.lang)).toBe('es');
-  await app.close();
 });
 
-test('a damaged settings file is set aside and the app starts', async ({ profile }) => {
+test('a damaged settings file is set aside and the app starts', async ({ launch, profile }) => {
   await writeFile(path.join(profile, 'settings.json'), '{ "locale": "es"');
-  const app = await launch(profile);
-  await expect((await app.firstWindow()).getByText('No notes yet')).toBeVisible();
+  const app = await launch();
+  await expect((await app.firstWindow()).getByRole('link', { name: 'Settings' })).toBeVisible();
   expect(await readFile(path.join(profile, 'settings.json.corrupt'), 'utf8')).toBe('{ "locale": "es"');
-  await app.close();
 });
 
-test('one invalid setting does not reset the others', async ({ profile }) => {
+test('one invalid setting does not reset the others', async ({ launch, profile }) => {
   await writeFile(path.join(profile, 'settings.json'), JSON.stringify({ locale: 'es', theme: 'purple' }));
-  const app = await launch(profile);
-  await expect((await app.firstWindow()).getByText('Aún no hay notas')).toBeVisible();
-  await app.close();
+  const app = await launch();
+  await expect((await app.firstWindow()).getByRole('link', { name: 'Ajustes' })).toBeVisible();
 });

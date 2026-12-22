@@ -49,7 +49,7 @@ function Shortcuts() {
   const [command, shift] = platform === 'darwin' ? ['⌘', '⇧'] : ['Ctrl ', 'Shift '];
   const shortcuts = [
     [t('notes.new'), `${command}N`],
-    [t('palette.placeholder'), `${command}K`],
+    [t('palette.commands'), `${command}K`],
     [t('notes.quickCapture'), `${shift}${command}Space`],
   ] as const;
 

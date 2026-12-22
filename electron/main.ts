@@ -82,7 +82,12 @@ function start(): void {
     });
 }
 
-/** The deep links and note files among a list of command-line arguments. */
+/** The deep links and files among a list of command-line arguments. */
 function targetsIn(argv: string[]): string[] {
-  return argv.slice(1).filter((argument) => argument.startsWith(`${appConfig.protocol}:`) || /\.(md|markdown)$/i.test(argument));
+  return argv.slice(1).filter((argument) => {
+    // #region example
+    if (/\.(md|markdown)$/i.test(argument)) return true;
+    // #endregion
+    return argument.startsWith(`${appConfig.protocol}:`);
+  });
 }

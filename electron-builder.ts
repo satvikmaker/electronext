@@ -1,25 +1,30 @@
 import type { Configuration } from 'electron-builder';
 import { appConfig } from './app.config.ts';
 
+const { owner, name: repo } = appConfig.repository;
+
 export default {
   appId: appConfig.id,
   productName: appConfig.name,
   copyright: appConfig.copyright,
   directories: { output: 'release', buildResources: 'resources' },
 
-  // The main process and the renderer are already bundled. Of node_modules, only
-  // better-sqlite3 is needed, and of that only the binary for this platform.
+  // The main process and the renderer are already bundled.
   files: [
     'dist/electron/**',
     'dist/renderer/**',
-    'electron/migrations/**',
-    '!dist/renderer/{cache,diagnostics,types,trace*}',
     '!**/*.map',
+    // #region example
+    'electron/migrations/**',
+    // Of node_modules only better-sqlite3 is needed, and of that only the binary for this platform.
     '!node_modules/better-sqlite3/{deps,src,prebuilds}/**',
     'node_modules/better-sqlite3/prebuilds/${platform}-${arch}.node',
+    // #endregion
   ],
+  // #region example
   // The prebuilt binary works with every Electron version, so nothing is compiled.
   npmRebuild: false,
+  // #endregion
   // Chromium ships about 100 translations of its own menus. Keep the app's languages.
   electronLanguages: ['en', 'en-US', 'es'],
 
@@ -49,11 +54,17 @@ export default {
   },
   win: { target: ['nsis'], executableName: appConfig.name },
   nsis: { oneClick: false, allowToChangeInstallationDirectory: true },
-  linux: { target: ['AppImage', 'deb'], executableName: appConfig.slug, category: 'Utility', maintainer: appConfig.maintainer },
+  linux: {
+    target: ['AppImage', 'deb'],
+    executableName: appConfig.slug,
+    category: 'Utility',
+    // Debian packages must name a contact.
+    maintainer: `${owner} <${owner}@users.noreply.github.com>`,
+  },
 
   publish: {
     provider: 'github',
-    owner: appConfig.repository.owner,
-    repo: appConfig.repository.name,
+    owner,
+    repo,
   },
 } satisfies Configuration;

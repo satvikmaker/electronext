@@ -1,9 +1,9 @@
 export const en = {
-  'palette.placeholder': 'Search notes and commands',
+  'palette.placeholder': 'Type to search',
   'palette.empty': 'Nothing matches “{query}”',
   'palette.commands': 'Commands',
   'command.settings': 'Open settings',
-  'command.home': 'Go to notes',
+  'command.home': 'Go to start',
   'command.theme': 'Theme: {theme}',
 
   'settings.title': 'Settings',
@@ -40,6 +40,7 @@ export const en = {
   // #endregion
 
   // #region example
+  'notes.list': 'Notes',
   'notes.new': 'New note',
   'notes.search': 'Search',
   'notes.untitled': 'Untitled',

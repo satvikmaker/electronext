@@ -1,0 +1,51 @@
+{
+  "name": "create-electronext",
+  "version": "2.0.0",
+  "description": "Create a desktop app with Electron and Next.js: typed, validated IPC, a sandboxed renderer, SQLite, auto-updates and installers.",
+  "keywords": [
+    "electron",
+    "nextjs",
+    "next.js",
+    "react",
+    "typescript",
+    "desktop",
+    "starter",
+    "template",
+    "boilerplate",
+    "create-electron-app",
+    "electron-nextjs",
+    "nextron",
+    "sqlite",
+    "ipc"
+  ],
+  "homepage": "https://satvikmaker.github.io/electronext/",
+  "bugs": "https://github.com/satvikmaker/electronext/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/satvikmaker/electronext.git",
+    "directory": "packages/create-electronext"
+  },
+  "license": "MIT",
+  "author": "Satvik Jagannath (https://github.com/satvikmaker)",
+  "type": "module",
+  "bin": "dist/index.js",
+  "files": [
+    "dist",
+    "template"
+  ],
+  "engines": {
+    "node": ">=22.22.1"
+  },
+  "scripts": {
+    "build": "node scripts/build.ts",
+    "typecheck": "tsc",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "prepack": "node scripts/build.ts"
+  },
+  "devDependencies": {
+    "@clack/prompts": "^1.9.0",
+    "@types/node": "^24.19.5",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2"
+  }
+}
