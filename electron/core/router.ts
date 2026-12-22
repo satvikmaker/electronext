@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { IpcError, type Call, type Contract, type RpcResult } from '../../shared/ipc.ts';
+import { IpcError, type Call, type Contract, type ErrorCode, type RpcResult } from '../../shared/ipc.ts';
 
 /** The calls of one feature, as functions. Leaving one out is a compile error. */
 export type Handlers<F extends Contract[string], Context> = {
@@ -49,6 +49,6 @@ export class Router<Context> {
   }
 }
 
-function failure(code: IpcError['code'], message: string): RpcResult {
+function failure(code: ErrorCode, message: string): RpcResult {
   return { ok: false, error: { code, message } };
 }

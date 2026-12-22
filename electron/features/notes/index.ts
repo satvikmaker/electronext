@@ -1,6 +1,6 @@
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { app, dialog, globalShortcut } from 'electron';
+import { app, dialog, globalShortcut, type BrowserWindow } from 'electron';
 import { runCommand } from '../../core/commands.ts';
 import { openDatabase } from '../../core/database.ts';
 import { broadcast, implement, sendTo } from '../../core/ipc.ts';
@@ -75,7 +75,7 @@ function toggleQuickCapture(): void {
   else openWindow('quick');
 }
 
-async function chooseNotes(window: Electron.BrowserWindow): Promise<string[]> {
+async function chooseNotes(window: BrowserWindow): Promise<string[]> {
   const { filePaths } = await dialog.showOpenDialog(window, {
     // Only macOS can offer files and folders in one dialog.
     properties: ['openFile', 'multiSelections', ...(process.platform === 'darwin' ? ['openDirectory' as const] : [])],
