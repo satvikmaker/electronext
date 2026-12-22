@@ -23,7 +23,7 @@ export default function SettingsPage() {
 
   return (
     <main className="flex h-full flex-col">
-      <header className={`title-bar drag flex items-center gap-3 px-3 ${platform === 'darwin' ? 'pl-20' : ''}`}>
+      <header className={`title-bar flex items-center gap-3 px-3 ${platform === 'darwin' ? 'pl-20' : ''}`}>
         <Link href="/" className="inline-flex items-center gap-1 rounded-md py-1 pr-2 pl-1 font-medium text-quiet transition-colors hover:bg-hover hover:text-ink">
           <BackIcon /> {t('settings.back')}
         </Link>

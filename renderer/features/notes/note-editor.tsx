@@ -18,12 +18,12 @@ export function NoteEditor({ id }: { id: number }) {
   if (error) {
     return (
       <>
-        <div className="title-bar drag" />
+        <div className="title-bar" />
         <p className="grid grow place-content-center pb-11 text-quiet">{error.message}</p>
       </>
     );
   }
-  return note ? <Fields id={id} initial={note} /> : <div className="title-bar drag" />;
+  return note ? <Fields id={id} initial={note} /> : <div className="title-bar" />;
 }
 
 function Fields({ id, initial }: { id: number; initial: Draft }) {
@@ -42,7 +42,7 @@ function Fields({ id, initial }: { id: number; initial: Draft }) {
 
   return (
     <>
-      <div className="title-bar drag" />
+      <div className="title-bar" />
       <div className="mx-auto flex min-h-0 w-full max-w-2xl grow flex-col px-10">
         <input
           autoFocus={isEmpty}

@@ -40,7 +40,7 @@ export function NoteList({ notes, search, onSearch, selected, onOpen }: NoteList
 
   return (
     <aside className="flex min-h-0 flex-col border-r border-line bg-panel" onKeyDown={onKeyDown}>
-      <header className={`title-bar drag flex items-center justify-end gap-1 px-2 ${platform === 'darwin' ? 'pl-20' : ''}`}>
+      <header className={`title-bar flex items-center justify-end gap-1 px-2 ${platform === 'darwin' ? 'pl-20' : ''}`}>
         <Button variant="quiet" className="px-1.5" aria-label={t('notes.new')} title={t('notes.new')} onClick={() => requestNote('new')}>
           <PlusIcon />
         </Button>

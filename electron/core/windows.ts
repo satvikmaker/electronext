@@ -46,6 +46,7 @@ const boundsSchema = z.record(
   }),
 );
 
+/** The height of `title-bar` in renderer/app/globals.css. */
 const titleBarHeight = 44;
 const windows = new Map<WindowName, BrowserWindow>();
 let savedBounds: JsonFile<z.infer<typeof boundsSchema>>;
@@ -141,7 +142,7 @@ function recoverFromCrashes(window: BrowserWindow): void {
   });
 }
 
-/** Match the page's own colours so that nothing flashes while it loads. */
+/** Match --page and --ink in renderer/app/globals.css, so that nothing flashes while the page loads. */
 function colors() {
   return nativeTheme.shouldUseDarkColors
     ? { background: '#111214', symbol: '#e8e8e6' }

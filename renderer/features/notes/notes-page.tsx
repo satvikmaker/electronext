@@ -29,7 +29,7 @@ export function NotesPage() {
         <main ref={editor} className="flex min-w-0 flex-col">
           {selected === null ? (
             <>
-              <div className="title-bar drag" />
+              <div className="title-bar" />
               <Shortcuts />
             </>
           ) : (

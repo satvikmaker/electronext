@@ -3,6 +3,9 @@
 /*
  * Colours are written once with light-dark(). The main process sets the theme
  * through nativeTheme, which decides which side the browser picks.
+ *
+ * electron/core/windows.ts repeats --page and --ink, to paint a window before
+ * this file has loaded. Change them there too.
  */
 :root {
   color-scheme: light dark;
@@ -76,17 +79,16 @@
   }
 }
 
-/* The window is dragged by its top strip. Controls inside it opt out. */
-@utility drag {
+/*
+ * The strip the window is dragged by. Controls inside it opt out. It is as tall
+ * as the native window controls: `titleBarHeight` in electron/core/windows.ts.
+ */
+@utility title-bar {
+  height: 44px;
+  flex-shrink: 0;
   app-region: drag;
 
   & :is(button, input, a, select, [role='button']) {
     app-region: no-drag;
   }
-}
-
-/* As tall as the native window controls, and never underneath them. */
-@utility title-bar {
-  height: 44px;
-  flex-shrink: 0;
 }

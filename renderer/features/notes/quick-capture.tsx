@@ -26,7 +26,7 @@ export function QuickCapture() {
 
   return (
     <main className="flex h-full flex-col" onKeyDown={onKeyDown}>
-      <div className="title-bar drag grid place-content-center font-semibold text-quiet">{t('notes.new')}</div>
+      <div className="title-bar grid place-content-center font-semibold text-quiet">{t('notes.new')}</div>
       <textarea
         autoFocus
         value={text}
