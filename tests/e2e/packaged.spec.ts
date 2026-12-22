@@ -14,7 +14,8 @@ import { appConfig } from '../../app.config';
  */
 
 const release = path.resolve('release');
-const executable = findExecutable();
+/** Empty until the app is packaged. The tests are skipped then. */
+const executable = findExecutable() ?? '';
 test.skip(!executable, 'Run `npm run pack` first');
 
 function findExecutable(): string | undefined {
@@ -22,17 +23,18 @@ function findExecutable(): string | undefined {
     ? readdirSync(release).find((name) => (process.platform === 'darwin' ? name.startsWith('mac') : name.endsWith('unpacked')))
     : undefined;
   if (!folder) return undefined;
-  const inside = {
+  const paths: Partial<Record<NodeJS.Platform, string>> = {
     darwin: `${appConfig.name}.app/Contents/MacOS/${appConfig.name}`,
     win32: `${appConfig.name}.exe`,
     linux: appConfig.slug,
-  }[process.platform as 'darwin' | 'win32' | 'linux'];
-  return path.join(release, folder, inside);
+  };
+  const inside = paths[process.platform];
+  return inside && path.join(release, folder, inside);
 }
 
 async function withPackagedApp(use: (page: Page) => Promise<void>) {
   const profile = await mkdtemp(path.join(os.tmpdir(), 'app-packaged-'));
-  const app = spawn(executable!, [`--user-data-dir=${profile}`, '--remote-debugging-port=0', ...(process.env.CI && process.platform === 'linux' ? ['--no-sandbox'] : [])]);
+  const app = spawn(executable, [`--user-data-dir=${profile}`, '--remote-debugging-port=0', ...(process.env.CI && process.platform === 'linux' ? ['--no-sandbox'] : [])]);
   try {
     const endpoint = await new Promise<string>((resolve, reject) => {
       let output = '';
@@ -45,7 +47,8 @@ async function withPackagedApp(use: (page: Page) => Promise<void>) {
     });
     const browser = await chromium.connectOverCDP(endpoint);
     const [context] = browser.contexts();
-    await use(context!.pages()[0] ?? (await context!.waitForEvent('page')));
+    if (!context) throw new Error('Chromium has no default browser context');
+    await use(context.pages()[0] ?? (await context.waitForEvent('page')));
     await browser.close();
   } finally {
     const exited = new Promise((resolve) => app.once('exit', resolve));
@@ -71,7 +74,7 @@ test('the packaged app starts, stores data and is sandboxed', async () => {
 
 test('the executable cannot be used as Node.js', async () => {
   const output = await new Promise<string>((resolve) => {
-    const child = spawn(executable!, ['-e', 'console.log("ran as node")', `--user-data-dir=${path.join(os.tmpdir(), 'app-fuse-test')}`], {
+    const child = spawn(executable, ['-e', 'console.log("ran as node")', `--user-data-dir=${path.join(os.tmpdir(), 'app-fuse-test')}`], {
       env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
     });
     let text = '';

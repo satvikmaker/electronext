@@ -50,4 +50,4 @@ async function run({ paths }: Spec['input']): Promise<Spec['output']> {
 }
 
 // A rejection here surfaces as the worker's `error` event.
-void run(workerData as Spec['input']).then((value) => post({ type: 'done', value }));
+void run(workerData).then((value) => post({ type: 'done', value }));

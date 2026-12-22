@@ -36,7 +36,8 @@ export function FileDrop({ children }: { children: ReactNode }) {
         setDragging(true);
       }}
       onDragLeave={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false);
+        const enters = event.relatedTarget;
+        if (!(enters instanceof Node && event.currentTarget.contains(enters))) setDragging(false);
       }}
       onDrop={onDrop}
     >

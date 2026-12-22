@@ -13,10 +13,12 @@ ipcRenderer.on('event', (_event, name: string, payload: unknown) => {
   for (const listener of listeners.get(name) ?? []) listener(payload);
 });
 
+const settings: Settings = ipcRenderer.sendSync('settings');
+
 const bridge = {
   platform: process.platform,
   /** The settings when the page loaded. `settings.onChanged` reports later changes. */
-  settings: ipcRenderer.sendSync('settings') as Settings,
+  settings,
 
   invoke: (path: string, input: unknown): Promise<RpcResult> => ipcRenderer.invoke('rpc', path, input),
 

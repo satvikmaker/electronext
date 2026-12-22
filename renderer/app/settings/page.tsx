@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { locales, themes, type Locale, type Settings } from '../../../shared/settings.ts';
+import { locales, themes, type Settings } from '../../../shared/settings.ts';
 import { AboutApp } from '@/components/about-app';
 import { BackIcon } from '@/components/icons';
 import { SecretField } from '@/components/secret-field';
@@ -54,7 +54,10 @@ export default function SettingsPage() {
               <select
                 value={settings.locale}
                 aria-label={t('settings.language')}
-                onChange={(event) => update({ locale: event.target.value as Locale })}
+                onChange={(event) => {
+                  const locale = locales.find((known) => known === event.target.value);
+                  if (locale) update({ locale });
+                }}
                 className="h-7 rounded-md border border-line bg-raised px-2 font-medium"
               >
                 {locales.map((locale) => (

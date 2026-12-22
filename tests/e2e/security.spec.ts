@@ -46,8 +46,8 @@ test('no page violates the content security policy', async ({ page }) => {
 });
 
 test('permissions are denied unless they are on the list', async ({ page }) => {
-  const state = (name: string) =>
-    page.evaluate(async (permission) => (await navigator.permissions.query({ name: permission as PermissionName })).state, name);
+  const state = (name: PermissionName) =>
+    page.evaluate(async (permission) => (await navigator.permissions.query({ name: permission })).state, name);
   expect(await state('camera')).toBe('denied');
   expect(await state('microphone')).toBe('denied');
   expect(await state('geolocation')).toBe('denied');

@@ -24,7 +24,7 @@ export function SecretField({ name, label }: { name: string; label: string }) {
       setValue('');
       setError('');
     } catch (failure) {
-      setError((failure as Error).message);
+      setError(failure instanceof Error ? failure.message : String(failure));
     }
   }
 

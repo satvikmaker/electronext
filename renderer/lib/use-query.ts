@@ -20,13 +20,15 @@ export function useQuery<Input, Output>(
   onChanged?: (listener: () => void) => () => void,
 ): QueryState<Output> {
   const [state, setState] = useState<QueryState<Output>>({ data: undefined, error: undefined });
-  const key = JSON.stringify(input);
+  // Callers pass a new object on every render. Only different contents count as a change.
+  const [currentInput, setCurrentInput] = useState(input);
+  if (JSON.stringify(input) !== JSON.stringify(currentInput)) setCurrentInput(input);
 
   useEffect(() => {
     let latest = 0;
     const load = () => {
       const request = ++latest;
-      call(key === undefined ? (undefined as Input) : (JSON.parse(key) as Input)).then(
+      call(currentInput).then(
         (data) => {
           if (request === latest) setState({ data, error: undefined });
         },
@@ -41,7 +43,7 @@ export function useQuery<Input, Output>(
       latest = -1;
       unsubscribe?.();
     };
-  }, [call, key, onChanged]);
+  }, [call, currentInput, onChanged]);
 
   return state;
 }

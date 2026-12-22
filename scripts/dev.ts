@@ -45,7 +45,9 @@ process.on('SIGTERM', () => stop(0));
 function restartElectron(): void {
   electron?.removeAllListeners('exit');
   electron?.kill();
-  electron = spawn(require('electron') as string, ['.'], {
+  // Outside Electron, the package exports the path of its executable.
+  const executable: string = require('electron');
+  electron = spawn(executable, ['.'], {
     cwd: root,
     stdio: 'inherit',
     env: { ...process.env, ELECTRON_RENDERER_URL: url },

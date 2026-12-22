@@ -15,7 +15,7 @@ export function openDatabase(file: string, migrationsDir: string): Database.Data
   db.pragma('synchronous = NORMAL');
   db.pragma('foreign_keys = ON');
 
-  const current = db.pragma('user_version', { simple: true }) as number;
+  const current = Number(db.pragma('user_version', { simple: true }));
   for (const migration of readMigrations(migrationsDir)) {
     if (migration.version <= current) continue;
     db.transaction(() => {

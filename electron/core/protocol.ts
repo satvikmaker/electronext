@@ -28,8 +28,10 @@ export function serveRenderer(): void {
     try {
       contents = await readFile(file);
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-      return new Response('Not found', { status: 404 });
+      if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
+        return new Response('Not found', { status: 404 });
+      }
+      throw error;
     }
 
     const headers: Record<string, string> = {
