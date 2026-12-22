@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { existsSync, lstatSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium, type Browser } from '@playwright/test';
 
 /**
@@ -47,6 +48,7 @@ for (let round = -2; round <= launches; round += 1) {
     const empty = newProfile();
     const first = await launch(executable, empty, { withMemory: false });
     remove(empty);
+    console.error(`Round ${round}, ${name}: ${Math.round(usual.firstPaint)} ms, first launch ${Math.round(first.firstPaint)} ms`);
     if (round <= 0) continue;
     results[name]?.firstPaint.push(usual.firstPaint);
     results[name]?.firstLaunch.push(first.firstPaint);
@@ -80,30 +82,49 @@ async function launch(executable: string, profile: string, { withMemory }: { wit
   if (process.platform === 'linux') flags.push('--no-sandbox');
   const started = Date.now();
   const app = spawn(executable, flags);
-  try {
-    const endpoint = await new Promise<string>((resolve, reject) => {
-      let output = '';
-      app.stderr.on('data', (chunk: Buffer) => {
-        output += chunk.toString();
-        const address = /DevTools listening on (ws:\/\/\S+)/.exec(output)?.[1];
-        if (address) resolve(address);
-      });
-      app.once('error', reject);
-      app.once('exit', () => reject(new Error(`${executable} exited:\n${output}`)));
-    });
-    const browser = await chromium.connectOverCDP(endpoint);
+  let output = '';
+  app.stderr.on('data', (chunk: Buffer) => (output += chunk.toString()));
+  const exited = new Promise<true>((resolve) => {
+    app.once('exit', () => resolve(true));
+  });
+  const measure = async () => {
+    const browser = await chromium.connectOverCDP(await devToolsAddress(() => output));
     const paintedAt = await waitForPaint(browser);
     let memory = 0;
     if (withMemory && process.platform === 'linux') {
-      await new Promise((resolve) => setTimeout(resolve, 3_000));
+      await sleep(3_000);
       memory = memoryOf(app.pid!);
     }
     await browser.close();
     return { firstPaint: paintedAt - started, memory };
+  };
+  const failure = async (reason: Promise<unknown>, what: string): Promise<never> => {
+    await reason;
+    throw new Error(`${executable} ${what}. It wrote:\n${output}`);
+  };
+  try {
+    // Without a limit, one app that hangs would hold up the benchmark for hours.
+    return await Promise.race([
+      measure(),
+      failure(exited, 'exited too early'),
+      failure(sleep(60_000, null, { ref: false }), 'showed nothing for a minute'),
+    ]);
   } finally {
-    const exited = new Promise((resolve) => app.once('exit', resolve));
     app.kill();
-    await exited;
+    if (!(await Promise.race([exited, sleep(10_000, false, { ref: false })]))) {
+      console.error(`${executable} did not quit when asked, so it was killed. It wrote:\n${output}`);
+      app.kill('SIGKILL');
+      await exited;
+    }
+  }
+}
+
+/** Chromium writes the address to the standard error output once it listens. */
+async function devToolsAddress(output: () => string): Promise<string> {
+  for (;;) {
+    const address = /DevTools listening on (ws:\/\/\S+)/.exec(output())?.[1];
+    if (address) return address;
+    await sleep(5);
   }
 }
 
@@ -123,7 +144,7 @@ async function waitForPaint(browser: Browser): Promise<number> {
         .catch(() => 0);
       if (time) return time;
     }
-    await new Promise((resolve) => setTimeout(resolve, 10));
+    await sleep(10);
   }
   throw new Error(`Nothing was painted. Pages: ${pages().map((page) => page.url()).join(', ')}`);
 }
