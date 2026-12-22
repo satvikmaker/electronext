@@ -45,6 +45,6 @@ nextron is a **command** that builds your app, with small examples to start from
 
 ## Size and speed
 
-Both ship Chromium, so the installers are about the same size. nextron's template starts as fast as a blank ElectroNext app on Windows, and about 60 ms sooner on Linux. The numbers and the way they were measured are on the [benchmarks](/electronext/compare/benchmarks/) page.
+Both ship Chromium, so the installers are about the same size. nextron's template starts about 50 ms sooner than a blank ElectroNext app on Linux. On macOS and Windows the two are too close to tell apart. The numbers and the way they were measured are on the [benchmarks](/electronext/compare/benchmarks/) page.
 
 Moving an app over? See [From nextron](/electronext/migrate/from-nextron/).
