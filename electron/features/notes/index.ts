@@ -12,7 +12,7 @@ import { getWindow, openWindow } from '../../core/windows.ts';
 import { runWorker } from '../../core/workers.ts';
 import { createNotesRepository } from './repository.ts';
 
-export const quickCaptureShortcut = 'CommandOrControl+Shift+Space';
+const quickCaptureShortcut = 'CommandOrControl+Shift+Space';
 
 let notes: ReturnType<typeof createNotesRepository>;
 

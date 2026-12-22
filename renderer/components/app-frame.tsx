@@ -41,7 +41,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
 
   return (
     <ErrorBoundary>
-      <div className="h-full" data-platform={platform ?? undefined}>
+      <div className="h-full">
         <BrowserNotice />
         {children}
         {isMainWindow && <CommandPalette />}

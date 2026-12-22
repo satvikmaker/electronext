@@ -96,7 +96,7 @@ export const contract = {
     showMenu: call(
       z.array(
         z.union([
-          z.object({ id: z.string(), label: z.string().max(200), enabled: z.boolean().optional() }),
+          z.object({ id: z.string(), label: z.string().max(200) }),
           z.literal('separator'),
         ]),
       ).max(50),

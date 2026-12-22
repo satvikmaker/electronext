@@ -31,7 +31,7 @@ export function startApp(): void {
           items.map((item) =>
             item === 'separator'
               ? { type: 'separator' }
-              : { label: item.label, enabled: item.enabled ?? true, click: () => (chosen = item.id) },
+              : { label: item.label, click: () => (chosen = item.id) },
           ),
         );
         // Electron does not document whether the click handler or this callback runs first, so wait a turn.
