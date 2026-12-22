@@ -36,8 +36,9 @@ jobs:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - run: npm run pack
-      # Electron needs a display, and Ubuntu has none.
-      - run: ${{ runner.os == 'Linux' && 'xvfb-run -a ' || '' }}npm run test:e2e
+      # Electron needs a display, and Ubuntu has none. Without -noreset it restarts
+      # when the last app closes, and an app that starts just then cannot connect.
+      - run: ${{ runner.os == 'Linux' && 'xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" ' || '' }}npm run test:e2e
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

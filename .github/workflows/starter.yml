@@ -78,5 +78,5 @@ jobs:
       - run: npx --yes ./create-electronext-*.tgz "my app" --yes ${{ matrix.options }}
       - run: npm run pack
         working-directory: my app
-      - run: ${{ runner.os == 'Linux' && 'xvfb-run -a ' || '' }}npm run test:e2e
+      - run: ${{ runner.os == 'Linux' && 'xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" ' || '' }}npm run test:e2e
         working-directory: my app
