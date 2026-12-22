@@ -5,7 +5,7 @@ export function parseDeepLink(url: string): AppCommand | null {
   if (!URL.canParse(url)) return null;
   const { host, pathname } = new URL(url);
   // `electronext://notes/12` has host "notes" and path "/12".
-  const parts = `${host}${pathname}`.split('/').filter(Boolean);
+  const parts = `${host}${pathname}`.match(/[^/]+/g) ?? [];
 
   switch (parts[0]) {
     case undefined:
