@@ -24,29 +24,36 @@ interface Result {
   ownBytes: number;
   /** From starting the process to the first text or image on screen, in ms, per launch. */
   firstPaint: number[];
+  /** The same for the very first launch, when there is no user data and nothing is cached. */
+  firstLaunch: number[];
   /** Memory of all processes 3 s after the first paint. Linux only, where shared pages can be counted once. */
   memoryBytes: number[];
 }
 
-const apps: { name: string; executable: string }[] = [];
+const apps: { name: string; executable: string; profile: string }[] = [];
 const results: Record<string, Result> = {};
 for (const argument of process.argv.slice(2)) {
   const [name = '', folder = ''] = argument.split('=');
   const { executable, sizes } = locate(path.resolve(folder));
-  apps.push({ name, executable });
-  results[name] = { ...sizes, firstPaint: [], memoryBytes: [] };
+  apps.push({ name, executable, profile: newProfile() });
+  results[name] = { ...sizes, firstPaint: [], firstLaunch: [], memoryBytes: [] };
 }
 
-// One launch each to fill the disk cache, which is not counted. After that the
-// apps take turns, so that a slow spell of the machine hits all of them.
-for (let round = 0; round <= launches; round += 1) {
-  for (const { name, executable } of apps) {
-    const { firstPaint, memory } = await launch(executable);
-    if (round === 0) continue;
-    results[name]?.firstPaint.push(firstPaint);
-    if (memory) results[name]?.memoryBytes.push(memory);
+// The first three rounds fill the caches of the system and of Chromium, and are not
+// counted. The apps take turns, so that a slow spell of the machine hits all of them.
+for (let round = -2; round <= launches; round += 1) {
+  for (const { name, executable, profile } of apps) {
+    const usual = await launch(executable, profile, { withMemory: true });
+    const empty = newProfile();
+    const first = await launch(executable, empty, { withMemory: false });
+    remove(empty);
+    if (round <= 0) continue;
+    results[name]?.firstPaint.push(usual.firstPaint);
+    results[name]?.firstLaunch.push(first.firstPaint);
+    if (usual.memory) results[name]?.memoryBytes.push(usual.memory);
   }
 }
+apps.forEach(({ profile }) => remove(profile));
 
 const report = {
   date: new Date().toISOString().slice(0, 10),
@@ -59,9 +66,16 @@ const report = {
 writeFileSync(`bench-${process.platform}.json`, `${JSON.stringify(report, null, 2)}\n`);
 console.log(toTable());
 
-/** Start the app with an empty profile and wait for its first contentful paint. */
-async function launch(executable: string): Promise<{ firstPaint: number; memory: number }> {
-  const profile = mkdtempSync(path.join(os.tmpdir(), 'bench-'));
+function newProfile(): string {
+  return mkdtempSync(path.join(os.tmpdir(), 'bench-'));
+}
+
+function remove(profile: string): void {
+  rmSync(profile, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
+}
+
+/** Start the app and wait for its first contentful paint. */
+async function launch(executable: string, profile: string, { withMemory }: { withMemory: boolean }): Promise<{ firstPaint: number; memory: number }> {
   const flags = [`--user-data-dir=${profile}`, '--remote-debugging-port=0'];
   if (process.platform === 'linux') flags.push('--no-sandbox');
   const started = Date.now();
@@ -79,15 +93,17 @@ async function launch(executable: string): Promise<{ firstPaint: number; memory:
     });
     const browser = await chromium.connectOverCDP(endpoint);
     const paintedAt = await waitForPaint(browser);
-    if (process.platform === 'linux') await new Promise((resolve) => setTimeout(resolve, 3_000));
-    const memory = process.platform === 'linux' ? memoryOf(app.pid!) : 0;
+    let memory = 0;
+    if (withMemory && process.platform === 'linux') {
+      await new Promise((resolve) => setTimeout(resolve, 3_000));
+      memory = memoryOf(app.pid!);
+    }
     await browser.close();
     return { firstPaint: paintedAt - started, memory };
   } finally {
     const exited = new Promise((resolve) => app.once('exit', resolve));
     app.kill();
     await exited;
-    rmSync(profile, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
   }
 }
 
@@ -173,21 +189,24 @@ function median(values: number[]): number {
   return sorted[Math.floor(sorted.length / 2)] ?? 0;
 }
 
+function range(times: number[]): string {
+  return `${Math.round(median(times))} ms (${Math.round(Math.min(...times))}–${Math.round(Math.max(...times))})`;
+}
+
 function mb(bytes: number): string {
   return bytes ? `${(bytes / 1e6).toFixed(1)} MB` : '–';
 }
 
 function toTable(): string {
   const rows = Object.entries(results).map(([name, result]) => {
-    const sorted = result.firstPaint.toSorted((a, b) => a - b);
-    const range = `${Math.round(sorted[0] ?? 0)}–${Math.round(sorted.at(-1) ?? 0)}`;
-    return `| ${name} | ${mb(result.installerBytes)} | ${mb(result.appBytes)} | ${mb(result.ownBytes)} | ${Math.round(median(result.firstPaint))} ms (${range}) | ${mb(median(result.memoryBytes))} |`;
+    const sizes = [result.installerBytes, result.appBytes, result.ownBytes].map(mb).join(' | ');
+    return `| ${name} | ${sizes} | ${range(result.firstPaint)} | ${range(result.firstLaunch)} | ${mb(median(result.memoryBytes))} |`;
   });
   return [
     `${report.date}, ${report.processor}, ${report.system}, median of ${launches} launches`,
     '',
-    '| App | Installer | Installed | Own files | First paint | Memory |',
-    '| --- | --- | --- | --- | --- | --- |',
+    '| App | Installer | Installed | Own files | First paint | First launch | Memory |',
+    '| --- | --- | --- | --- | --- | --- | --- |',
     ...rows,
   ].join('\n');
 }
