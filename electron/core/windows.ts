@@ -1,9 +1,10 @@
 import path from 'node:path';
-import { app, BrowserWindow, nativeTheme, screen, type BrowserWindowConstructorOptions } from 'electron';
+import { BrowserWindow, nativeTheme, screen, type BrowserWindowConstructorOptions } from 'electron';
 import { z } from 'zod';
 import { electronDir, rendererUrl } from './env.ts';
-import { JsonFile } from './json-file.ts';
+import type { JsonFile } from './json-file.ts';
 import log from './log.ts';
+import { openUserData } from './user-data.ts';
 
 interface WindowSpec {
   /** Page of the renderer to load. */
@@ -54,12 +55,7 @@ export function getWindow(name: WindowName): BrowserWindow | undefined {
 }
 
 export function initWindows(): void {
-  savedBounds = new JsonFile(
-    path.join(app.getPath('userData'), 'windows.json'),
-    boundsSchema,
-    {},
-    (error) => log.error('windows.json was unreadable and has been reset:', error),
-  );
+  savedBounds = openUserData('windows.json', boundsSchema, {});
 
   nativeTheme.on('updated', () => {
     for (const window of windows.values()) {
