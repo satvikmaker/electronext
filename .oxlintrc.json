@@ -4,7 +4,7 @@
   "options": { "typeAware": true },
   "categories": { "correctness": "error", "suspicious": "error", "perf": "error" },
   "env": { "browser": true, "node": true, "es2024": true },
-  "ignorePatterns": ["dist", ".next", "release", "storybook-static", "website", "packages/*/template"],
+  "ignorePatterns": ["website", "packages/*/template"],
   "rules": {
     // The JSX transform imports React itself.
     "react/react-in-jsx-scope": "off",

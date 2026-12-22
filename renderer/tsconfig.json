@@ -9,6 +9,5 @@
     "plugins": [{ "name": "next" }],
     "paths": { "@/*": ["./*"] }
   },
-  "include": ["**/*.ts", "**/*.tsx", "../dist/renderer/types/**/*.ts", "../dist/renderer/dev/types/**/*.ts"],
-  "exclude": ["node_modules"]
+  "include": ["**/*.ts", "**/*.tsx", "../dist/renderer/types/**/*.ts", "../dist/renderer/dev/types/**/*.ts"]
 }
