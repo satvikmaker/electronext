@@ -1,5 +1,6 @@
 import type { Configuration } from 'electron-builder';
 import { appConfig } from './app.config.ts';
+import { locales } from './shared/settings.ts';
 
 const { owner, name: repo } = appConfig.repository;
 
@@ -26,7 +27,7 @@ export default {
   npmRebuild: false,
   // #endregion
   // Chromium ships about 100 translations of its own menus. Keep the app's languages.
-  electronLanguages: ['en', 'en-US', 'es'],
+  electronLanguages: [...locales],
 
   // Switch off the ways a packaged app can be turned into a general-purpose Node.
   electronFuses: {
