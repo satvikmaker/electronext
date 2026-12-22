@@ -25,6 +25,7 @@ export class Router<Context> {
       if (definition?.kind !== 'call') throw new Error(`${name}.${method} is not a call in the contract`);
       this.#routes.set(`${name}.${method}`, {
         input: definition.input,
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- `dispatch` only passes on what `input` above has accepted.
         handler: handler as Handler<Context>,
       });
     }

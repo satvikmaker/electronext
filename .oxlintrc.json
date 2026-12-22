@@ -10,8 +10,6 @@
     "react/react-in-jsx-scope": "off",
     // TypeScript already proves that every branch returns.
     "typescript/consistent-return": "off",
-    // Would flag every `as` that narrows, including the few at the edges that cannot be avoided.
-    "typescript/no-unsafe-type-assertion": "off",
     "typescript/no-floating-promises": [
       "error",
       { "allowForKnownSafeCalls": [{ "from": "package", "package": "node:test", "name": "test" }] }

@@ -101,6 +101,7 @@ export function createClient<C extends Contract>(transport: Transport): Client<C
       },
     });
 
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- A proxy makes up its members as they are read, so there is nothing to check.
   return new Proxy({}, {
     get: (_target, key) => (typeof key === 'string' ? feature(key) : undefined),
   }) as Client<C>;
