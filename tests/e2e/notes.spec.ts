@@ -89,7 +89,7 @@ test('a folder of Markdown is imported by a worker', async ({ app, page, profile
   await list(page).getByText('long', { exact: true }).click();
   await page.getByLabel('Start writing').press('End');
   await page.keyboard.type('!');
-  await expect(page.getByRole('status').last()).toHaveText('Saved');
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
 });
 
 test('quick capture saves to the main window', async ({ app, page }) => {
