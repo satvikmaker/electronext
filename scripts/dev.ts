@@ -61,7 +61,6 @@ function stop(code: number): void {
   stopping = true;
   electron?.kill();
   next.kill();
-  void watcher?.dispose();
   process.exit(code);
 }
 
