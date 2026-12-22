@@ -1,6 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { app, dialog, globalShortcut, type BrowserWindow } from 'electron';
+import type { ImportProgress } from '../../../shared/contract.ts';
 import { noteExtensions } from '../../../shared/notes.ts';
 import { assertChosen } from '../../core/chosen-files.ts';
 import { runCommand } from '../../core/commands.ts';
@@ -45,10 +46,17 @@ export function startNotes(): void {
       if (paths) assertChosen(paths);
       const chosen = paths ?? (await chooseNotes(window));
       if (chosen.length === 0) return 0;
-      const found = await runWorker('read-notes', { paths: chosen }, (progress) =>
-        sendTo(window, 'notes.onImportProgress', progress),
-      );
-      return changed(notes.createMany(found));
+      const report = (progress: ImportProgress | null) => sendTo(window, 'notes.onImportProgress', progress);
+      try {
+        const found = await runWorker('read-notes', { paths: chosen }, report);
+        if (found.tooLarge.length > 0) log.warn('Too large to import:', found.tooLarge);
+        const count = changed(notes.createMany(found.notes));
+        report({ done: count, total: count });
+        return count;
+      } catch (error) {
+        report(null);
+        throw error;
+      }
     },
 
     openQuickCapture: () => void openWindow('quick'),
@@ -60,8 +68,8 @@ export function startNotes(): void {
 
 /** Open a Markdown file from the OS as a new note. */
 export async function openNoteFile(file: string): Promise<void> {
-  const [note] = await runWorker('read-notes', { paths: [path.resolve(file)] }, () => {});
-  if (!note) return;
+  const { notes: [note] } = await runWorker('read-notes', { paths: [path.resolve(file)] }, () => {});
+  if (!note) throw new Error('It is too large, or it is not a note');
   const { id } = changed(notes.create(note));
   runCommand({ type: 'open-note', id });
 }

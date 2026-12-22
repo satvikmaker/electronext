@@ -9,7 +9,8 @@ type Spec = Workers['read-notes'];
 const extensions = new Set(noteExtensions.map((extension) => `.${extension}`));
 
 function post(message: WorkerMessage<'read-notes'>): void {
-  parentPort?.postMessage(message);
+  // Null only outside a worker, where this file never runs.
+  parentPort!.postMessage(message);
 }
 
 async function findFiles(target: string): Promise<string[]> {
@@ -28,7 +29,7 @@ function isNote(file: string): boolean {
 }
 
 /** A leading `# Heading` becomes the title, unless it is too long. Otherwise the file name does. */
-function parse(file: string, text: string): Spec['output'][number] {
+function parse(file: string, text: string): Spec['output']['notes'][number] {
   const heading = /^\uFEFF?#[ \t]+(.+)(?:\r?\n)*/.exec(text);
   const title = heading?.[1]?.trim();
   if (!heading || !title || title.length > maxTitleLength) {
@@ -39,15 +40,15 @@ function parse(file: string, text: string): Spec['output'][number] {
 
 async function run({ paths }: Spec['input']): Promise<Spec['output']> {
   const files = (await Promise.all(paths.map(findFiles))).flat();
-  const notes: Spec['output'] = [];
+  const notes: Spec['output']['notes'] = [];
+  const tooLarge: string[] = [];
   for (const [index, file] of files.entries()) {
     // Text never has more characters than bytes, so whatever passes here fits in a note.
-    if ((await stat(file)).size <= maxBodyLength) notes.push(parse(file, await readFile(file, 'utf8')));
+    if ((await stat(file)).size > maxBodyLength) tooLarge.push(file);
+    else notes.push(parse(file, await readFile(file, 'utf8')));
     if (index % 25 === 0) post({ type: 'progress', value: { done: index, total: files.length } });
   }
-  // Files over the limit were left out, so report the notes and not the files.
-  post({ type: 'progress', value: { done: notes.length, total: notes.length } });
-  return notes;
+  return { notes, tooLarge };
 }
 
 // A rejection here surfaces as the worker's `error` event.

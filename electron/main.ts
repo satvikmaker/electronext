@@ -36,7 +36,7 @@ function start(): void {
     if (!app.isReady()) waiting.push(target);
     else if (target.startsWith(`${appConfig.protocol}:`)) openDeepLink(target);
     // #region example
-    else openNoteFile(target).catch((error: unknown) => log.error(`Could not open ${target}:`, error));
+    else openNoteFile(target).catch((error: unknown) => showError(`Could not open ${target}`, error));
     // #endregion
   }
 
@@ -80,8 +80,7 @@ function start(): void {
       [...waiting, ...targetsIn(process.argv)].forEach(open);
     })
     .catch((error: unknown) => {
-      log.error('The app could not start:', error);
-      dialog.showErrorBox(`${appConfig.name} could not start`, error instanceof Error ? error.message : String(error));
+      showError(`${appConfig.name} could not start`, error);
       app.exit(1);
     });
 
@@ -93,6 +92,12 @@ function start(): void {
     .then(({ startUpdater }) => startUpdater())
     .catch((error: unknown) => log.error('Updates are not available:', error));
   // #endregion
+}
+
+/** Log a failure that no page can show, and tell the user in a dialog. */
+function showError(title: string, error: unknown): void {
+  log.error(`${title}:`, error);
+  dialog.showErrorBox(title, error instanceof Error ? error.message : String(error));
 }
 
 /** The deep links and files among a list of command-line arguments. */

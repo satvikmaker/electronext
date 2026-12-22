@@ -11,7 +11,7 @@ export interface Workers {
   'read-notes': {
     input: { paths: string[] };
     progress: ImportProgress;
-    output: NewNote[];
+    output: { notes: NewNote[]; tooLarge: string[] };
   };
   // #endregion
 }

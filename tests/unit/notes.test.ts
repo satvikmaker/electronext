@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { after, beforeEach, test } from 'node:test';
+import { Worker } from 'node:worker_threads';
 import { openDatabase } from '../../electron/core/database.ts';
 import { createNotesRepository } from '../../electron/features/notes/repository.ts';
 
@@ -85,4 +86,24 @@ test('a gap in the migration numbers is reported', () => {
   const gap = mkdtempSync(path.join(directory, 'gap-'));
   writeFileSync(path.join(gap, '002_late.sql'), 'SELECT 1;');
   assert.throws(() => openDatabase(':memory:', gap), /should be number 1/);
+});
+
+function readNotes(...paths: string[]): Promise<unknown> {
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(path.resolve('electron/workers/read-notes.ts'), { workerData: { paths } });
+    worker.on('message', ({ type, value }: { type: string; value: unknown }) => type === 'done' && resolve(value));
+    worker.on('error', reject);
+  });
+}
+
+test('an import names the files it left out', async () => {
+  const folder = mkdtempSync(path.join(directory, 'import-'));
+  const large = path.join(folder, 'large.md');
+  writeFileSync(path.join(folder, 'small.md'), '# Small\n\nText');
+  writeFileSync(large, 'x'.repeat(5_000_001));
+  assert.deepEqual(await readNotes(folder), { notes: [{ title: 'Small', body: 'Text' }], tooLarge: [large] });
+});
+
+test('an import that cannot read a file fails with the reason', async () => {
+  await assert.rejects(readNotes(path.join(directory, 'missing.md')), { code: 'ENOENT' });
 });

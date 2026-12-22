@@ -138,7 +138,8 @@ export const contract = {
     import: call(z.object({ paths: z.array(z.string()).max(1_000).optional() })).returns<number>(),
     openQuickCapture: call(nothing).returns<void>(),
     onChanged: event(),
-    onImportProgress: event<ImportProgress>(),
+    /** `done` equals `total` once the notes are stored. Null if the import failed. */
+    onImportProgress: event<ImportProgress | null>(),
   },
   // #endregion
 } as const;
