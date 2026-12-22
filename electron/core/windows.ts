@@ -106,8 +106,8 @@ export function openWindow(name: WindowName): BrowserWindow {
   window.on('closed', () => windows.delete(name));
 
   recoverFromCrashes(window);
-  // `app.ready` shows the window. If the page never gets that far, show it
-  // anyway: a visibly broken window beats an app that seems not to start.
+  // `app.ready` shows the window. If the page never calls it, show the window
+  // anyway, or the app would seem not to start.
   window.webContents.once('did-finish-load', () => {
     setTimeout(() => {
       if (!window.isDestroyed() && !window.isVisible()) window.show();

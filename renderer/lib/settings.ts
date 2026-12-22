@@ -21,7 +21,7 @@ export function useSettings(): Settings {
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }
 
-/** `darwin`, `win32` or `linux`; null while the page is being prerendered. */
+/** `darwin`, `win32` or `linux`; null in the prerendered page and in a normal browser. */
 export function usePlatform(): NodeJS.Platform | null {
   return useSyncExternalStore(
     () => () => {},

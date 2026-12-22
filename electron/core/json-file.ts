@@ -6,9 +6,8 @@ import type { z } from 'zod';
  * A small JSON file with a schema.
  *
  * Writes go to a temporary file that is renamed into place, so a crash cannot
- * leave half a file behind. A file that is unreadable anyway is kept next to the
- * original as `<name>.corrupt` and replaced by the defaults: a bad settings file
- * must not stop the app from starting, and must not be thrown away either.
+ * leave half a file behind. A file with invalid contents is renamed to
+ * `<name>.corrupt` and the defaults are used, so the app still starts.
  */
 export class JsonFile<T> {
   #file: string;

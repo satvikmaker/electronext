@@ -3,8 +3,8 @@ import type { RpcResult, Transport } from '../shared/ipc.ts';
 import type { Settings } from '../shared/settings.ts';
 
 /**
- * The only code that can see both the page and Electron. It passes messages and
- * nothing else, so adding a feature never means editing it.
+ * The only code that can see both the page and Electron. Every feature goes through
+ * `invoke` and `subscribe`, so adding one does not mean editing this file.
  */
 
 const listeners = new Map<string, Set<(payload: unknown) => void>>();

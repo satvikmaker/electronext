@@ -7,7 +7,7 @@ const config: NextConfig = {
   distDir: '../dist/renderer',
   trailingSlash: true,
   images: { unoptimized: true },
-  // The renderer imports types from ../shared.
+  // The renderer also imports ../shared and ../app.config.ts.
   turbopack: { root: path.resolve(import.meta.dirname, '..') },
   devIndicators: false,
 };

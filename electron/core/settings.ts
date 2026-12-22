@@ -29,7 +29,7 @@ export function initSettings(): void {
   implement('settings', { update: updateSettings });
 
   // Synchronous on purpose: the preload needs the settings before the page runs,
-  // so the first render is already in the right language.
+  // so the window never appears in the wrong language.
   ipcMain.on('settings', (event) => {
     event.returnValue = file.value;
   });

@@ -3,11 +3,11 @@
  * packager all read this file, so renaming the app means editing it once.
  */
 export const appConfig = {
-  /** Shown in the title bar, menus, installers and the Dock. */
+  /** Shown in menus, installers, the Dock and the taskbar. */
   name: 'ElectroNext',
   /** Reverse-DNS bundle id. Changing it after a release makes it a different app. */
   id: 'com.electronext.app',
-  /** Lowercase name of the executable and the user data folder. */
+  /** Lowercase name of the executable on Linux. */
   slug: 'electronext',
   /** Deep links: electronext://settings */
   protocol: 'electronext',

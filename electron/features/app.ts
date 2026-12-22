@@ -25,7 +25,7 @@ export function startApp(): void {
       return window === getWindow('main') ? takeCommand() : null;
     },
 
-    // Send this to Sentry or a service of your own.
+    // To see the errors your users get, also send them to a service such as Sentry.
     reportError: ({ message, stack }) => log.error('Renderer error:', stack ?? message),
 
     showMenu: (items, { window }) =>
@@ -38,7 +38,7 @@ export function startApp(): void {
               : { label: item.label, enabled: item.enabled ?? true, click: () => (chosen = item.id) },
           ),
         );
-        // The click handler runs after the menu reports that it closed.
+        // Electron does not document whether the click handler or this callback runs first, so wait a turn.
         menu.popup({ window, callback: () => setImmediate(() => resolve(chosen)) });
       }),
   });

@@ -6,7 +6,7 @@ import { parseDeepLink } from './parse-deep-link.ts';
 import log from './log.ts';
 
 export function registerDeepLinks(): void {
-  // In development the OS has to be told to start Electron with this folder.
+  // In development the executable is Electron itself, so Windows also needs the folder to start it with.
   const [, entry] = process.argv;
   if (process.defaultApp && entry) {
     app.setAsDefaultProtocolClient(appConfig.protocol, process.execPath, [path.resolve(entry)]);

@@ -72,7 +72,7 @@ export function createNotesRepository(db: Database.Database) {
         body: body ?? current.body,
         pinned: pinned === undefined ? current.pinned : pinned ? (1 as const) : (0 as const),
       };
-      // Pinning a note is not an edit, so it keeps its place in the list.
+      // Pinning a note is not an edit, so the date stays as it was.
       const edited = next.title !== current.title || next.body !== current.body;
       update.run(next.title, next.body, next.pinned, edited ? Date.now() : current.updated_at, id);
       return toNote(row(id));

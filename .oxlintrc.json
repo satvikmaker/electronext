@@ -34,7 +34,7 @@
       "files": ["electron/**", "scripts/**"],
       "rules": {
         "unicorn/require-post-message-target-origin": "off",
-        // Electron creates its own windows, so none of them come from a constructor call here.
+        // Would flag every window that Electron looks up, as in BrowserWindow.fromWebContents().
         "typescript/no-unsafe-class-instance-assignment": "off"
       }
     },

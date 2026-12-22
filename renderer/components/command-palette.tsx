@@ -19,7 +19,7 @@ interface Item {
   run: () => void;
 }
 
-/** Cmd+K or Ctrl+K: search and run anything in the app. */
+/** Cmd+K or Ctrl+K: a searchable list of commands. */
 export function CommandPalette() {
   const dialog = useRef<HTMLDialogElement>(null);
   const [isOpen, setIsOpen] = useState(false);

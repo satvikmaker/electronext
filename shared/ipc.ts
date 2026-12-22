@@ -71,7 +71,7 @@ export type RpcResult =
   | { ok: true; data: unknown }
   | { ok: false; error: { code: ErrorCode; message: string } };
 
-/** The two functions the preload exposes. Everything else is built on them. */
+/** The two functions of the preload that the client is built on. */
 export interface Transport {
   invoke(path: string, input: unknown): Promise<RpcResult>;
   subscribe(name: string, listener: (payload: unknown) => void): () => void;

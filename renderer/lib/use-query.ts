@@ -10,7 +10,7 @@ interface QueryState<T> {
 /**
  * Load data from the main process and reload it when an event says it changed:
  *
- *   const notes = useQuery(api.notes.list, { search }, api.notes.onChanged);
+ *   const { data: notes } = useQuery(api.notes.list, { search }, api.notes.onChanged);
  *
  * The last data stays on screen while new data loads, so lists do not flicker.
  */

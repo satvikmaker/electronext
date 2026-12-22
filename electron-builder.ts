@@ -23,13 +23,14 @@ export default {
     // #endregion
   ],
   // #region example
-  // The prebuilt binary works with every Electron version, so nothing is compiled.
+  // better-sqlite3 ships Node-API binaries, which are not tied to an Electron version, so nothing is compiled.
   npmRebuild: false,
   // #endregion
-  // Chromium ships about 100 translations of its own menus. Keep the app's languages.
+  // Chromium comes in 55 languages. Keep the ones the app has.
   electronLanguages: [...locales],
 
-  // Switch off the ways a packaged app can be turned into a general-purpose Node.
+  // A packaged app ignores ELECTRON_RUN_AS_NODE, NODE_OPTIONS and --inspect, and on
+  // macOS and Windows it refuses an app.asar that was changed after the build.
   electronFuses: {
     runAsNode: false,
     enableNodeOptionsEnvironmentVariable: false,
