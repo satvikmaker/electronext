@@ -55,7 +55,8 @@ export async function firstPage(app: ElectronApplication): Promise<Page> {
 /** The window opens before React has taken over the page, which marks the elements and then runs its effects. */
 export async function untilReady(page: Page): Promise<void> {
   await page.waitForFunction(() => Object.keys(document.body).some((key) => key.startsWith('__react')));
-  await page.evaluate(() => new Promise((resolve) => requestIdleCallback(resolve)));
+  // Chromium can hold an idle callback back for as long as it likes, so there is a limit.
+  await page.evaluate(() => new Promise((resolve) => requestIdleCallback(resolve, { timeout: 1_000 })));
 }
 
 export { expect };
