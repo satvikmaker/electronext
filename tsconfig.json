@@ -1,10 +1,10 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
-    "lib": ["ES2024", "DOM", "DOM.Iterable"],
-    "types": ["node"],
+    "lib": ["ES2024", "DOM"],
+    "types": ["node", "next"],
     "jsx": "react-jsx",
     "paths": { "@/*": ["./renderer/*"] }
   },
-  "include": ["*.ts", "scripts", "tests", ".storybook/*.ts", ".storybook/*.tsx", "renderer/bridge.d.ts", "renderer/css.d.ts"]
+  "include": ["*.ts", "scripts", "tests", ".storybook/*.ts", ".storybook/*.tsx", "renderer/bridge.d.ts"]
 }
