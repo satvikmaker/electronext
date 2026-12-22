@@ -22,7 +22,7 @@ export type AppCommand =
   // #endregion
   | { type: 'navigate'; to: '/' | '/settings' };
 
-export interface AppInfo {
+interface AppInfo {
   name: string;
   version: string;
   versions: { electron: string; chrome: string; node: string };

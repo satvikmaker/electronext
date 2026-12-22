@@ -32,7 +32,7 @@ const specs = {
   // #endregion
 } satisfies Record<string, WindowSpec>;
 
-export type WindowName = keyof typeof specs;
+type WindowName = keyof typeof specs;
 
 const boundsSchema = z.record(
   z.string(),

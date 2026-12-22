@@ -1,7 +1,7 @@
 export const themes = ['system', 'light', 'dark'] as const;
 export const locales = ['en', 'es'] as const;
 
-export type Theme = (typeof themes)[number];
+type Theme = (typeof themes)[number];
 export type Locale = (typeof locales)[number];
 
 export interface Settings {

@@ -5,7 +5,7 @@ import { isAppUrl } from './env.ts';
 import log from './log.ts';
 import { Router, type Handlers } from './router.ts';
 
-export interface IpcContext {
+interface IpcContext {
   /** The window the call came from. */
   window: BrowserWindow;
 }
