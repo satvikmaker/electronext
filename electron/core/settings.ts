@@ -17,6 +17,7 @@ const savedSettingsSchema = z.object({
 
 let file: JsonFile<Settings>;
 
+/** The current settings, for features in the main process. */
 export function getSettings(): Readonly<Settings> {
   return file.value;
 }
