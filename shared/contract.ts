@@ -61,6 +61,12 @@ export interface ImportProgress {
 const id = z.int().positive();
 const title = z.string().max(300);
 const body = z.string().max(5_000_000);
+const newNote = z.object({ title: title.optional(), body: body.optional() });
+const noteChange = z.object({ id, ...newNote.shape, pinned: z.boolean().optional() });
+
+export type NewNote = z.infer<typeof newNote>;
+/** Fields that are left out keep their value. */
+export type NoteChange = z.infer<typeof noteChange>;
 // #endregion
 
 /** `Settings` is in settings.ts because the renderer must not load zod. `satisfies` keeps the fields in step. */
@@ -119,10 +125,8 @@ export const contract = {
   notes: {
     list: call(z.object({ search: z.string().max(200) })).returns<NoteSummary[]>(),
     get: call(id).returns<Note>(),
-    create: call(z.object({ title: title.optional(), body: body.optional() })).returns<Note>(),
-    update: call(
-      z.object({ id, title: title.optional(), body: body.optional(), pinned: z.boolean().optional() }),
-    ).returns<Note>(),
+    create: call(newNote).returns<Note>(),
+    update: call(noteChange).returns<Note>(),
     remove: call(id).returns<void>(),
     /** Ask for a file and write the note to it. False if the user cancelled. */
     exportFile: call(id).returns<boolean>(),

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import type { Note } from '../../../shared/contract.ts';
 import { api } from '@/lib/api';
 import { useTranslate } from '@/lib/i18n';
 import { useSettings } from '@/lib/settings';
@@ -8,10 +9,7 @@ import { useQuery } from '@/lib/use-query';
 
 const saveDelay = 400;
 
-interface Draft {
-  title: string;
-  body: string;
-}
+type Draft = Pick<Note, 'title' | 'body'>;
 
 export function NoteEditor({ id }: { id: number }) {
   const { data: note, error } = useQuery(api.notes.get, id);

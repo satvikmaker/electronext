@@ -1,14 +1,17 @@
 import path from 'node:path';
 import { Worker } from 'node:worker_threads';
 import { electronDir } from './env.ts';
+// #region example
+import type { ImportProgress, NewNote } from '../../shared/contract.ts';
+// #endregion
 
 /** The workers in electron/workers, with what goes in, what comes out and what is reported on the way. */
 export interface Workers {
   // #region example
   'read-notes': {
     input: { paths: string[] };
-    progress: { done: number; total: number };
-    output: { title: string; body: string }[];
+    progress: ImportProgress;
+    output: NewNote[];
   };
   // #endregion
 }

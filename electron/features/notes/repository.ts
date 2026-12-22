@@ -1,5 +1,5 @@
 import type Database from 'better-sqlite3';
-import type { Note, NoteSummary } from '../../../shared/contract.ts';
+import type { NewNote, Note, NoteChange, NoteSummary } from '../../../shared/contract.ts';
 import { IpcError } from '../../../shared/ipc.ts';
 
 interface NoteRow {
@@ -12,16 +12,6 @@ interface NoteRow {
 }
 
 type SummaryRow = Pick<NoteRow, 'id' | 'title' | 'pinned' | 'updated_at'> & { excerpt: string };
-
-export interface NewNote {
-  title?: string | undefined;
-  body?: string | undefined;
-}
-
-export interface NoteChange extends NewNote {
-  id: number;
-  pinned?: boolean | undefined;
-}
 
 const excerptLength = 140;
 const maxResults = 500;
