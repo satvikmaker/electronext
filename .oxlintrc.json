@@ -1,0 +1,47 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["eslint", "typescript", "unicorn", "oxc", "import", "react", "nextjs", "jsx-a11y", "promise", "node"],
+  "options": { "typeAware": true },
+  "categories": { "correctness": "error", "suspicious": "error", "perf": "error" },
+  "env": { "browser": true, "node": true, "es2024": true },
+  "ignorePatterns": ["dist", ".next", "release", "storybook-static", "website", "packages/*/template"],
+  "rules": {
+    // The JSX transform imports React itself.
+    "react/react-in-jsx-scope": "off",
+    // TypeScript already proves that every branch returns.
+    "typescript/consistent-return": "off",
+    // Would flag every `as` that narrows, including the few at the edges that cannot be avoided.
+    "typescript/no-unsafe-type-assertion": "off",
+    "typescript/no-floating-promises": [
+      "error",
+      { "allowForKnownSafeCalls": [{ "from": "package", "package": "node:test", "name": "test" }] }
+    ],
+    "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }],
+    "promise/always-return": "off",
+    // Files are read one after another on purpose, to keep memory flat.
+    "eslint/no-await-in-loop": "off",
+    // Lists use the ARIA listbox pattern, which has no HTML element that can be styled.
+    "jsx-a11y/prefer-tag-over-role": "off",
+    "jsx-a11y/no-noninteractive-element-to-interactive-role": "off",
+    "jsx-a11y/no-noninteractive-element-interactions": "off",
+    "jsx-a11y/no-static-element-interactions": "off",
+    "jsx-a11y/click-events-have-key-events": "off",
+    // A desktop window should put the cursor where the user is about to type.
+    "jsx-a11y/no-autofocus": "off"
+  },
+  "overrides": [
+    {
+      "files": ["electron/**", "scripts/**"],
+      "rules": {
+        "unicorn/require-post-message-target-origin": "off",
+        // Electron creates its own windows, so none of them come from a constructor call here.
+        "typescript/no-unsafe-class-instance-assignment": "off"
+      }
+    },
+    {
+      // Playwright reads the names of the fixtures a function needs from its first parameter.
+      "files": ["tests/e2e/**"],
+      "rules": { "eslint/no-empty-pattern": "off" }
+    }
+  ]
+}

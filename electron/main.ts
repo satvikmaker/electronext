@@ -1,195 +1,88 @@
-import { app, BrowserWindow, dialog, globalShortcut } from 'electron';
-import path from 'node:path';
-import { createWindow, getWindow } from './helpers/create-window.js';
-import { resolveUrl, isProd, registerAppProtocol } from './helpers/resolve-path.js';
-import { registerIpcHandlers } from './ipc/handlers.js';
-import { IPC_CHANNELS } from './ipc/channels.js';
-import { handle, sendTo } from './ipc/typed-ipc.js';
-import { initializeLogger } from './services/logger.js';
-import log from './services/logger.js';
-import { appUpdater } from './services/auto-updater.js';
-import { createTray, destroyTray } from './services/tray.js';
-import { createMenu } from './services/menu.js';
-import { applySecurityRestrictions } from './services/security.js';
-import { installDevToolsExtensions } from './services/devtools.js';
-import { registerProtocol, setupDeepLinkHandlers, handleDeepLink, DEEP_LINK_PROTOCOL } from './services/deep-link.js';
-import { setupPowerMonitor } from './services/power-monitor.js';
-import { workerManager } from './services/worker-manager.js';
-import { initDatabase, closeDatabase } from './services/database.js';
-import { initSpellChecker } from './services/spell-checker.js';
+import { app, dialog } from 'electron';
+import { appConfig } from '../app.config.ts';
+import { openDeepLink, registerDeepLinks } from './core/deep-links.ts';
+import { startIpc } from './core/ipc.ts';
+import log from './core/log.ts';
+import { addContextMenu, createAppMenu } from './core/menu.ts';
+import { registerScheme, serveRenderer } from './core/protocol.ts';
+import { initSecrets } from './core/secrets.ts';
+import { secureContents } from './core/security.ts';
+import { initSettings } from './core/settings.ts';
+import { initWindows, openWindow } from './core/windows.ts';
+import { startApp } from './features/app.ts';
+// #region example
+import { openNoteFile, startNotes } from './features/notes/index.ts';
+// #endregion
 
-const isDebug = !isProd || process.env.DEBUG_PROD === 'true';
-const isMac = process.platform === 'darwin';
+app.setName(appConfig.name);
+app.setAppUserModelId(appConfig.id);
+registerScheme();
+registerDeepLinks();
 
-let mainWindow: BrowserWindow | null = null;
-let splashWindow: BrowserWindow | null = null;
+if (app.requestSingleInstanceLock()) start();
+else app.quit();
 
-// Store file path opened via OS file association (before app is ready)
-let pendingFilePath: string | null = null;
+function start(): void {
+  /** Links and files that arrive before there is anything to open them with. */
+  const waiting: string[] = [];
 
-// ── Single instance lock ──────────────────────────────────────────────
-const gotTheLock = app.requestSingleInstanceLock();
-if (!gotTheLock) {
-  app.quit();
-  process.exit(0);
-}
-
-if (!isProd) {
-  app.setPath('userData', `${app.getPath('userData')} (development)`);
-}
-
-registerProtocol();
-
-app.on('second-instance', (_event, argv) => {
-  if (mainWindow) {
-    if (mainWindow.isMinimized()) mainWindow.restore();
-    mainWindow.focus();
+  function open(target: string): void {
+    if (!app.isReady()) waiting.push(target);
+    else if (target.startsWith(`${appConfig.protocol}:`)) openDeepLink(target);
+    // #region example
+    else openNoteFile(target).catch((error: unknown) => log.error(`Could not open ${target}:`, error));
+    // #endregion
   }
 
-  // Check for deep link URL first (electronext://...)
-  const deepLinkUrl = argv.find((arg) => arg.startsWith(`${DEEP_LINK_PROTOCOL}://`));
-  if (deepLinkUrl) {
-    handleDeepLink(deepLinkUrl, mainWindow);
-    return;
-  }
-
-  // Otherwise check for file path (Windows/Linux file association)
-  const filePath = argv.find((arg) => !arg.startsWith('-') && arg !== process.execPath && arg !== '.');
-  if (filePath && mainWindow) {
-    sendTo(mainWindow, IPC_CHANNELS.FILE_OPENED, filePath);
-  }
-});
-
-// macOS: file opened via Finder / file association
-app.on('open-file', (event, filePath) => {
-  event.preventDefault();
-  if (mainWindow) {
-    sendTo(mainWindow, IPC_CHANNELS.FILE_OPENED, filePath);
-  } else {
-    pendingFilePath = filePath;
-  }
-});
-
-// ── Splash screen ─────────────────────────────────────────────────────
-function createSplash(): BrowserWindow {
-  const splash = new BrowserWindow({
-    width: 300, height: 300,
-    frame: false, transparent: true, resizable: false,
-    alwaysOnTop: true, skipTaskbar: true,
-    webPreferences: { nodeIntegration: false, contextIsolation: true },
+  // macOS sends links and files as events, Windows and Linux as arguments.
+  app.on('open-url', (event, url) => {
+    event.preventDefault();
+    open(url);
   });
-  splash.loadFile(path.join(app.getAppPath(), 'resources/splash.html'));
-  return splash;
-}
-
-// ── Main window ───────────────────────────────────────────────────────
-async function createMainWindow(): Promise<void> {
-  // createWindow returns the existing window for a name already in use. Bail
-  // out before creating a splash, otherwise it would wait on a `ready-to-show`
-  // that already fired and hang around forever.
-  const existing = getWindow('main');
-  if (existing) {
-    if (existing.isMinimized()) existing.restore();
-    existing.focus();
-    return;
-  }
-
-  splashWindow = createSplash();
-
-  mainWindow = createWindow('main', {
-    minWidth: 800,
-    minHeight: 600,
-    ...(isMac
-      ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 12, y: 12 } }
-      : { frame: false }),
+  app.on('open-file', (event, file) => {
+    event.preventDefault();
+    open(file);
   });
-
-  createMenu();
-  createTray(mainWindow);
-
-  mainWindow.once('ready-to-show', () => {
-    if (splashWindow && !splashWindow.isDestroyed()) {
-      splashWindow.close();
-      splashWindow = null;
-    }
-    mainWindow?.show();
-
-    if (isDebug) {
-      mainWindow?.webContents.openDevTools();
-    }
-
-    // Send any pending file that was opened before the window was ready
-    if (pendingFilePath && mainWindow) {
-      sendTo(mainWindow, IPC_CHANNELS.FILE_OPENED, pendingFilePath);
-      pendingFilePath = null;
-    }
+  app.on('second-instance', (_event, argv) => {
+    openWindow('main');
+    targetsIn(argv).forEach(open);
   });
-
-  const url = resolveUrl();
-  await mainWindow.loadURL(url);
-
-  if (isProd) {
-    appUpdater.setWindow(mainWindow);
-    appUpdater.checkForUpdates();
-  }
-
-  mainWindow.on('closed', () => {
-    appUpdater.clearWindow();
-    mainWindow = null;
-  });
-}
-
-// ── Updater IPC (prod only) ───────────────────────────────────────────
-function registerUpdaterHandlers(): void {
-  if (!isProd) return;
-  handle(IPC_CHANNELS.CHECK_FOR_UPDATES, () => appUpdater.checkForUpdates());
-  handle(IPC_CHANNELS.INSTALL_UPDATE, () => appUpdater.installUpdate());
-}
-
-// ── App lifecycle ─────────────────────────────────────────────────────
-app.whenReady().then(async () => {
-  initializeLogger();
-  log.info('App starting...');
-
-  registerAppProtocol();
-  applySecurityRestrictions();
-  setupDeepLinkHandlers(() => mainWindow);
-  setupPowerMonitor();
-  await initDatabase();
-  initSpellChecker();
-
-  if (!isProd) {
-    await installDevToolsExtensions();
-  }
-
-  registerIpcHandlers();
-  registerUpdaterHandlers();
-  await createMainWindow();
-
-  // Keyed on the main window rather than a zero-window count: with a secondary
-  // window (say Settings) still open, clicking the dock icon previously did
-  // nothing at all, leaving no way back to the app's main view.
   app.on('activate', () => {
-    void createMainWindow().catch((err: unknown) => log.error('Failed to reopen main window:', err));
+    if (app.isReady()) openWindow('main');
   });
-}).catch((err: unknown) => {
-  // Without this, a failure in database/protocol/spell-checker setup surfaces as
-  // an unhandled rejection: splash screen on screen, no window, no explanation.
-  log.error('Fatal startup failure:', err);
-  dialog.showErrorBox('ElectroNext failed to start', err instanceof Error ? (err.stack ?? err.message) : String(err));
-  app.exit(1);
-});
+  app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin') app.quit();
+  });
+  app.on('web-contents-created', (_event, contents) => addContextMenu(contents));
 
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') {
-    destroyTray();
-    app.quit();
-  }
-});
+  app
+    .whenReady()
+    .then(() => {
+      serveRenderer();
+      secureContents();
+      initSettings();
+      initSecrets();
+      initWindows();
+      createAppMenu();
+      startApp();
+      // #region example
+      startNotes();
+      // #endregion
+      startIpc();
+      openWindow('main');
+      [...waiting, ...targetsIn(process.argv)].forEach(open);
+      // #region updater
+      return import('./features/updater.ts').then(({ startUpdater }) => startUpdater());
+      // #endregion
+    })
+    .catch((error: unknown) => {
+      log.error('The app could not start:', error);
+      dialog.showErrorBox(`${appConfig.name} could not start`, error instanceof Error ? error.message : String(error));
+      app.exit(1);
+    });
+}
 
-app.on('before-quit', () => {
-  globalShortcut.unregisterAll();
-  workerManager.terminateAll();
-  closeDatabase();
-  destroyTray();
-});
+/** The deep links and note files among a list of command-line arguments. */
+function targetsIn(argv: string[]): string[] {
+  return argv.slice(1).filter((argument) => argument.startsWith(`${appConfig.protocol}:`) || /\.(md|markdown)$/i.test(argument));
+}

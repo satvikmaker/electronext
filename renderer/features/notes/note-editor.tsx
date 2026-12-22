@@ -1,0 +1,110 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { api } from '@/lib/api';
+import { useTranslate } from '@/lib/i18n';
+import { useSettings } from '@/lib/settings';
+import { useQuery } from '@/lib/use-query';
+
+const saveDelay = 400;
+
+interface Draft {
+  title: string;
+  body: string;
+}
+
+export function NoteEditor({ id }: { id: number }) {
+  const { data: note, error } = useQuery(api.notes.get, id);
+
+  if (error) {
+    return (
+      <>
+        <div className="title-bar drag" />
+        <p className="grid grow place-content-center pb-11 text-quiet">{error.message}</p>
+      </>
+    );
+  }
+  return note ? <Fields id={id} initial={note} /> : <div className="title-bar drag" />;
+}
+
+function Fields({ id, initial }: { id: number; initial: Draft }) {
+  const t = useTranslate();
+  const { locale, spellcheck } = useSettings();
+  const [draft, setDraft] = useState(initial);
+  const { edit, saving } = useAutosave(id);
+  const isEmpty = initial.title === '' && initial.body === '';
+  const words = draft.body.match(/[\p{L}\p{N}’'-]+/gu)?.length ?? 0;
+
+  function change(part: Partial<Draft>) {
+    const next = { ...draft, ...part };
+    setDraft(next);
+    edit({ title: next.title, body: next.body });
+  }
+
+  return (
+    <>
+      <div className="title-bar drag" />
+      <div className="mx-auto flex min-h-0 w-full max-w-2xl grow flex-col px-10">
+        <input
+          autoFocus={isEmpty}
+          value={draft.title}
+          onChange={(event) => change({ title: event.target.value })}
+          placeholder={t('notes.titlePlaceholder')}
+          aria-label={t('notes.titlePlaceholder')}
+          spellCheck={spellcheck}
+          maxLength={300}
+          className="mb-3 w-full bg-transparent text-2xl font-bold tracking-tight outline-none placeholder:text-quiet/60"
+        />
+        <textarea
+          value={draft.body}
+          onChange={(event) => change({ body: event.target.value })}
+          placeholder={t('notes.bodyPlaceholder')}
+          aria-label={t('notes.bodyPlaceholder')}
+          spellCheck={spellcheck}
+          className="w-full grow resize-none bg-transparent pb-6 text-[15px] leading-7 outline-none placeholder:text-quiet/60"
+        />
+      </div>
+      <footer className="flex h-7 shrink-0 items-center justify-end gap-4 px-4 text-[11px] text-quiet">
+        <span className="tabular-nums">{t('notes.words', { count: words.toLocaleString(locale) })}</span>
+        <span role="status">{saving ? t('notes.saving') : t('notes.saved')}</span>
+      </footer>
+    </>
+  );
+}
+
+/** Saves shortly after the last keystroke, and at once when the note or the window closes. */
+function useAutosave(id: number) {
+  const [saving, setSaving] = useState(false);
+  const pending = useRef<Draft | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  const flush = useRef(() => {
+    clearTimeout(timer.current);
+    const draft = pending.current;
+    pending.current = null;
+    return draft ? api.notes.update({ id, ...draft }) : Promise.resolve();
+  });
+
+  useEffect(() => {
+    const save = flush.current;
+    const onHide = () => void save();
+    window.addEventListener('pagehide', onHide);
+    return () => {
+      window.removeEventListener('pagehide', onHide);
+      void save();
+    };
+  }, []);
+
+  function edit(draft: Draft) {
+    pending.current = draft;
+    setSaving(true);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      void flush.current().then(() => {
+        if (!pending.current) setSaving(false);
+      });
+    }, saveDelay);
+  }
+
+  return { edit, saving };
+}

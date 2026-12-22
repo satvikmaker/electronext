@@ -1,41 +1,92 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
-@custom-variant dark (&:where(.dark, .dark *));
+/*
+ * Colours are written once with light-dark(). The main process sets the theme
+ * through nativeTheme, which decides which side the browser picks.
+ */
+:root {
+  color-scheme: light dark;
 
-@theme {
-  --color-primary: #3b82f6;
-  --color-primary-dark: #2563eb;
-  --color-secondary: #8b5cf6;
-
-  /* Light theme (default) */
-  --color-surface: #ffffff;
-  --color-surface-light: #f1f5f9;
-  --color-background: #f8fafc;
-  --color-text: #0f172a;
-  --color-text-muted: #64748b;
+  --page: light-dark(#ffffff, #111214);
+  --panel: light-dark(#f6f6f4, #17181b);
+  --raised: light-dark(#ffffff, #1f2125);
+  --line: light-dark(#e4e4e0, #2a2c31);
+  --ink: light-dark(#1b1c1f, #e8e8e6);
+  --quiet: light-dark(#66686e, #9b9da3);
+  --hover: light-dark(#ececea, #212328);
+  --accent: #c8f135;
+  --on-accent: #171a0b;
+  --selected: light-dark(#eaf7bd, #2b3214);
+  --focus: light-dark(#1b1c1f, #c8f135);
+  --danger: light-dark(#b3261e, #ff8a80);
 }
 
-/* Dark theme overrides */
-.dark {
-  --color-surface: #1e293b;
-  --color-surface-light: #334155;
-  --color-background: #0f172a;
-  --color-text: #f8fafc;
-  --color-text-muted: #94a3b8;
+@theme inline {
+  --font-sans: system-ui, -apple-system, 'Segoe UI Variable Text', 'Segoe UI', sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Code', 'JetBrains Mono', monospace;
+  --color-page: var(--page);
+  --color-panel: var(--panel);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-quiet: var(--quiet);
+  --color-hover: var(--hover);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-selected: var(--selected);
+  --color-danger: var(--danger);
 }
 
-/* Accessibility: reduced motion preference */
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+@layer base {
+  html,
+  body {
+    height: 100%;
+  }
+
+  body {
+    overflow: hidden;
+    background: var(--page);
+    color: var(--ink);
+    font-size: 13px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+
+  input,
+  textarea,
+  .selectable {
+    user-select: text;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      transition-duration: 0s !important;
+      animation-duration: 0s !important;
+    }
   }
 }
 
-/* Focus visible ring for keyboard navigation */
-:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
+/* The window is dragged by its top strip. Controls inside it opt out. */
+@utility drag {
+  -webkit-app-region: drag;
+
+  & :is(button, input, a, select, [role='button']) {
+    -webkit-app-region: no-drag;
+  }
+}
+
+/* As tall as the native window controls, and never underneath them. */
+@utility title-bar {
+  height: 44px;
+  flex-shrink: 0;
 }

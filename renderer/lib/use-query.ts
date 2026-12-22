@@ -1,0 +1,47 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+
+interface QueryState<T> {
+  data: T | undefined;
+  error: Error | undefined;
+}
+
+/**
+ * Load data from the main process and reload it when an event says it changed:
+ *
+ *   const notes = useQuery(api.notes.list, { search }, api.notes.onChanged);
+ *
+ * The last data stays on screen while new data loads, so lists do not flicker.
+ */
+export function useQuery<Input, Output>(
+  call: (input: Input) => Promise<Output>,
+  input: Input,
+  onChanged?: (listener: () => void) => () => void,
+): QueryState<Output> {
+  const [state, setState] = useState<QueryState<Output>>({ data: undefined, error: undefined });
+  const key = JSON.stringify(input);
+
+  useEffect(() => {
+    let latest = 0;
+    const load = () => {
+      const request = ++latest;
+      call(key === undefined ? (undefined as Input) : (JSON.parse(key) as Input)).then(
+        (data) => {
+          if (request === latest) setState({ data, error: undefined });
+        },
+        (error: Error) => {
+          if (request === latest) setState((previous) => ({ ...previous, error }));
+        },
+      );
+    };
+    load();
+    const unsubscribe = onChanged?.(load);
+    return () => {
+      latest = -1;
+      unsubscribe?.();
+    };
+  }, [call, key, onChanged]);
+
+  return state;
+}

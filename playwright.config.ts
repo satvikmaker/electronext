@@ -1,14 +1,12 @@
 import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
-  testDir: './tests/e2e',
+  testDir: 'tests/e2e',
   timeout: 30_000,
+  // Each test has its own profile, so apps can run side by side.
+  fullyParallel: true,
+  workers: process.env.CI ? 2 : 1,
+  forbidOnly: Boolean(process.env.CI),
   retries: 0,
-  // The app takes a single-instance lock, so two suites launching Electron
-  // concurrently would make the second instance quit immediately. Run serially.
-  workers: 1,
-  fullyParallel: false,
-  use: {
-    trace: 'on-first-retry',
-  },
+  reporter: process.env.CI ? [['list'], ['github']] : 'list',
 });

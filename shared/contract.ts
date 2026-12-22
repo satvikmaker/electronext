@@ -1,0 +1,138 @@
+import { z } from 'zod';
+import { call, event } from './ipc.ts';
+import { locales, themes, type Settings } from './settings.ts';
+
+/**
+ * Every message between the renderer and the main process.
+ *
+ * To add one, describe it here and implement it in electron/features. The
+ * renderer can then call `api.<feature>.<name>()`, fully typed. Inputs are
+ * validated in the main process before the handler runs.
+ *
+ * The renderer imports this file for its types only, so zod never reaches it.
+ */
+
+const nothing = z.void();
+
+/** Something the user asked for from a menu, a deep link or a shortcut. */
+export type AppCommand =
+  | { type: 'navigate'; to: '/' | '/settings' }
+  // #region example
+  | { type: 'new-note' }
+  | { type: 'open-note'; id: number }
+  // #endregion
+  ;
+
+export interface AppInfo {
+  name: string;
+  version: string;
+  versions: { electron: string; chrome: string; node: string };
+}
+
+// #region updater
+export type UpdateState =
+  | { status: 'unsupported' }
+  | { status: 'idle'; checkedAt?: number }
+  | { status: 'checking' }
+  | { status: 'downloading'; version: string; percent: number }
+  | { status: 'ready'; version: string }
+  | { status: 'error'; message: string };
+// #endregion
+
+// #region example
+export interface NoteSummary {
+  id: number;
+  title: string;
+  /** The first line or two of the body, or the part that matched the search. */
+  excerpt: string;
+  pinned: boolean;
+  updatedAt: number;
+}
+
+export interface Note extends NoteSummary {
+  body: string;
+  createdAt: number;
+}
+
+export interface ImportProgress {
+  done: number;
+  total: number;
+}
+
+const id = z.int().positive();
+const title = z.string().max(300);
+const body = z.string().max(5_000_000);
+// #endregion
+
+export const settingsSchema = z.object({
+  theme: z.enum(themes),
+  locale: z.enum(locales),
+  spellcheck: z.boolean(),
+  openAtLogin: z.boolean(),
+});
+
+export const contract = {
+  app: {
+    info: call(nothing).returns<AppInfo>(),
+    /** The window has rendered and can be shown. Resolves with any waiting command. */
+    ready: call(nothing).returns<AppCommand | null>(),
+    reportError: call(
+      z.object({
+        message: z.string().max(10_000),
+        stack: z.string().max(100_000).optional(),
+      }),
+    ).returns<void>(),
+    /** Show a native context menu. Resolves with the chosen id, or null. */
+    showMenu: call(
+      z.array(
+        z.union([
+          z.object({ id: z.string(), label: z.string().max(200), enabled: z.boolean().optional() }),
+          z.literal('separator'),
+        ]),
+      ).max(50),
+    ).returns<string | null>(),
+    onCommand: event<AppCommand>(),
+  },
+
+  settings: {
+    update: call(settingsSchema.exactPartial()).returns<Settings>(),
+    onChanged: event<Settings>(),
+  },
+
+  /** Write-only from the renderer: a secret can be set and removed, never read back. */
+  secrets: {
+    has: call(z.string().max(100)).returns<boolean>(),
+    set: call(z.object({ key: z.string().max(100), value: z.string().max(10_000) })).returns<void>(),
+    remove: call(z.string().max(100)).returns<void>(),
+  },
+
+  // #region updater
+  updater: {
+    state: call(nothing).returns<UpdateState>(),
+    check: call(nothing).returns<void>(),
+    install: call(nothing).returns<void>(),
+    onState: event<UpdateState>(),
+  },
+  // #endregion
+
+  // #region example
+  notes: {
+    list: call(z.object({ search: z.string().max(200) })).returns<NoteSummary[]>(),
+    get: call(id).returns<Note>(),
+    create: call(z.object({ title: title.optional(), body: body.optional() })).returns<Note>(),
+    update: call(
+      z.object({ id, title: title.optional(), body: body.optional(), pinned: z.boolean().optional() }),
+    ).returns<Note>(),
+    remove: call(id).returns<void>(),
+    /** Ask for a file and write the note to it. False if the user cancelled. */
+    exportFile: call(id).returns<boolean>(),
+    /** Import Markdown files and folders, given as paths or picked in a dialog. */
+    import: call(z.object({ paths: z.array(z.string()).max(1_000).optional() })).returns<number>(),
+    openQuickCapture: call(nothing).returns<void>(),
+    onChanged: event(),
+    onImportProgress: event<ImportProgress>(),
+  },
+  // #endregion
+} as const;
+
+export type AppContract = typeof contract;

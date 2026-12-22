@@ -1,88 +1,117 @@
+'use client';
+
 import Link from 'next/link';
-import ThemeToggle from '@/components/ThemeToggle';
-import LanguageSwitcher from '@/components/LanguageSwitcher';
-import StartupToggle from '@/components/StartupToggle';
-import SpellCheckToggle from '@/components/SpellCheckToggle';
+import type { ReactNode } from 'react';
+import { locales, themes, type Locale, type Settings } from '../../../shared/settings.ts';
+import { AboutApp } from '@/components/about-app';
+import { BackIcon } from '@/components/icons';
+import { SecretField } from '@/components/secret-field';
+import { Switch } from '@/components/switch';
+import { api } from '@/lib/api';
+import { localeNames, useTranslate } from '@/lib/i18n';
+import { usePlatform, useSettings } from '@/lib/settings';
+// #region updater
+import { UpdateStatus } from '@/components/update-status';
+// #endregion
 
-export default function Settings() {
+const update = (change: Partial<Settings>) => void api.settings.update(change);
+
+export default function SettingsPage() {
+  const t = useTranslate();
+  const platform = usePlatform();
+  const settings = useSettings();
+
   return (
-    <main className="mx-auto max-w-xl px-6 py-10">
-      <Link
-        href="/"
-        className="mb-6 inline-block text-sm text-text-muted transition-colors hover:text-primary"
-      >
-        &larr; Back to Home
-      </Link>
-      <h1 className="mb-6 text-2xl font-bold text-text">Settings</h1>
+    <main className="flex h-full flex-col">
+      <header className={`title-bar drag flex items-center gap-3 px-3 ${platform === 'darwin' ? 'pl-20' : ''}`}>
+        <Link href="/" className="inline-flex items-center gap-1 rounded-md py-1 pr-2 pl-1 font-medium text-quiet transition-colors hover:bg-hover hover:text-ink">
+          <BackIcon /> {t('settings.back')}
+        </Link>
+      </header>
 
-      <div className="space-y-6">
-        <div className="rounded-2xl bg-surface p-6 shadow-lg">
-          <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-text-muted">
-            Appearance
-          </h2>
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-text">Theme</span>
-            <ThemeToggle />
-          </div>
-        </div>
+      <div className="grow overflow-y-auto">
+        <div className="mx-auto max-w-xl space-y-7 px-8 pt-2 pb-12">
+          <h1 className="text-2xl font-bold tracking-tight">{t('settings.title')}</h1>
 
-        <div className="rounded-2xl bg-surface p-6 shadow-lg">
-          <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-text-muted">
-            Language
-          </h2>
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-text">Display language</span>
-            <LanguageSwitcher />
-          </div>
-        </div>
+          <Section title={t('settings.appearance')}>
+            <Row label={t('settings.theme')}>
+              <div role="radiogroup" aria-label={t('settings.theme')} className="flex rounded-md bg-hover p-0.5">
+                {themes.map((theme) => (
+                  <button
+                    key={theme}
+                    type="button"
+                    role="radio"
+                    aria-checked={settings.theme === theme}
+                    onClick={() => update({ theme })}
+                    className="rounded px-2.5 py-1 font-medium text-quiet transition-colors aria-checked:bg-raised aria-checked:text-ink aria-checked:shadow-sm"
+                  >
+                    {t(`theme.${theme}`)}
+                  </button>
+                ))}
+              </div>
+            </Row>
+            <Row label={t('settings.language')}>
+              <select
+                value={settings.locale}
+                aria-label={t('settings.language')}
+                onChange={(event) => update({ locale: event.target.value as Locale })}
+                className="h-7 rounded-md border border-line bg-raised px-2 font-medium"
+              >
+                {locales.map((locale) => (
+                  <option key={locale} value={locale}>{localeNames[locale]}</option>
+                ))}
+              </select>
+            </Row>
+          </Section>
 
-        <div className="rounded-2xl bg-surface p-6 shadow-lg">
-          <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-text-muted">
-            Editor
-          </h2>
-          <div className="flex items-center justify-between">
-            <div>
-              <span className="text-sm text-text">Spell check</span>
-              <p className="text-xs text-text-muted">Check spelling as you type</p>
-            </div>
-            <SpellCheckToggle />
-          </div>
-        </div>
+          <Section title={t('settings.editing')}>
+            <Row label={t('settings.spellcheck')} hint={t('settings.spellcheckHint')}>
+              <Switch label={t('settings.spellcheck')} checked={settings.spellcheck} onChange={(spellcheck) => update({ spellcheck })} />
+            </Row>
+          </Section>
 
-        <div className="rounded-2xl bg-surface p-6 shadow-lg">
-          <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-text-muted">
-            System
-          </h2>
-          <div className="flex items-center justify-between">
-            <div>
-              <span className="text-sm text-text">Open at login</span>
-              <p className="text-xs text-text-muted">Launch the app when you sign in</p>
-            </div>
-            <StartupToggle />
-          </div>
-        </div>
+          <Section title={t('settings.system')}>
+            {platform !== 'linux' && (
+              <Row label={t('settings.openAtLogin')}>
+                <Switch label={t('settings.openAtLogin')} checked={settings.openAtLogin} onChange={(openAtLogin) => update({ openAtLogin })} />
+              </Row>
+            )}
+            <Row label={t('settings.secret')} hint={t('settings.secretHint')}>
+              <SecretField name="api-token" label={t('settings.secret')} />
+            </Row>
+            {/* #region updater */}
+            <Row label={t('update.title')}>
+              <UpdateStatus />
+            </Row>
+            {/* #endregion */}
+          </Section>
 
-        <div className="rounded-2xl bg-surface p-6 shadow-lg">
-          <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-text-muted">
-            Keyboard
-          </h2>
-          <div className="space-y-2 text-sm text-text-muted">
-            <div className="flex items-center justify-between">
-              <span>Command Palette</span>
-              <kbd className="rounded border border-surface-light px-2 py-0.5 text-xs">Cmd+K</kbd>
-            </div>
-          </div>
-        </div>
-
-        <div className="rounded-2xl bg-surface p-6 shadow-lg">
-          <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-text-muted">
-            About
-          </h2>
-          <div className="space-y-2 text-sm text-text-muted">
-            <p>ElectroNext — Electron + Next.js Boilerplate</p>
-          </div>
+          <Section title={t('settings.about')}>
+            <AboutApp />
+          </Section>
         </div>
       </div>
     </main>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section>
+      <h2 className="mb-2 font-semibold text-quiet">{title}</h2>
+      <div className="divide-y divide-line rounded-lg border border-line bg-panel">{children}</div>
+    </section>
+  );
+}
+
+function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  return (
+    <div className="flex min-h-12 items-center justify-between gap-6 px-4 py-2.5">
+      <div>
+        <p className="font-medium">{label}</p>
+        {hint && <p className="max-w-64 text-xs text-quiet">{hint}</p>}
+      </div>
+      {children}
+    </div>
   );
 }

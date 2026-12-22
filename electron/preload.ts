@@ -1,78 +1,35 @@
-import { contextBridge, ipcRenderer, IpcRendererEvent, webUtils } from 'electron';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { isTheme, USER_DATA_ARG, type IpcSchema, type IpcPushEvents, type IpcChannel, type IpcPushChannel, type Theme } from './ipc/schema.js';
+import { contextBridge, ipcRenderer, webUtils } from 'electron';
+import type { RpcResult, Transport } from '../shared/ipc.ts';
+import type { Settings } from '../shared/settings.ts';
 
 /**
- * Read the persisted theme synchronously so the inline script in layout.tsx can
- * apply it before React hydrates. An async IPC round-trip would flash the wrong
- * colour scheme on every launch.
- *
- * The userData directory is supplied by the main process via `additionalArguments`
- * (see helpers/create-window.ts); deriving it here would duplicate the app name
- * and dev-suffix and break silently whenever either changed.
+ * The only code that can see both the page and Electron. It passes messages and
+ * nothing else, so adding a feature never means editing it.
  */
-function readInitialTheme(): Theme {
-  const userDataPath = process.argv.find((arg) => arg.startsWith(USER_DATA_ARG))?.slice(USER_DATA_ARG.length);
-  if (!userDataPath) return 'system';
 
-  // settings.json is user-editable, so both its presence and its contents are
-  // untrusted. A throw here would take down the whole context bridge, so a
-  // missing or corrupt file falls back to the system theme.
-  try {
-    const parsed: unknown = JSON.parse(readFileSync(join(userDataPath, 'settings.json'), 'utf-8'));
-    const stored = (parsed as { theme?: unknown } | null)?.theme;
-    return isTheme(stored) ? stored : 'system';
-  } catch {
-    return 'system';
-  }
-}
+const listeners = new Map<string, Set<(payload: unknown) => void>>();
 
-const electronHandler = {
-  ipc: {
-    invoke<K extends IpcChannel>(
-      channel: K,
-      ...args: IpcSchema[K]['args']
-    ): Promise<IpcSchema[K]['return']> {
-      return ipcRenderer.invoke(channel, ...args);
-    },
+ipcRenderer.on('event', (_event, name: string, payload: unknown) => {
+  for (const listener of listeners.get(name) ?? []) listener(payload);
+});
 
-    on<K extends IpcPushChannel>(
-      channel: K,
-      callback: (data: IpcPushEvents[K]) => void
-    ): () => void {
-      const subscription = (_event: IpcRendererEvent, data: IpcPushEvents[K]) =>
-        callback(data);
-      ipcRenderer.on(channel, subscription);
-      return () => {
-        ipcRenderer.removeListener(channel, subscription);
-      };
-    },
-
-    once<K extends IpcPushChannel>(
-      channel: K,
-      callback: (data: IpcPushEvents[K]) => void
-    ): void {
-      ipcRenderer.once(channel, (_event: IpcRendererEvent, data: IpcPushEvents[K]) => callback(data));
-    },
-  },
-
+const bridge = {
   platform: process.platform,
+  /** The settings when the page loaded. `settings.onChanged` reports later changes. */
+  settings: ipcRenderer.sendSync('settings') as Settings,
 
-  /**
-   * Resolve the absolute path of a dropped or picked File.
-   *
-   * Electron 32 removed the `File.path` augmentation; this is its replacement
-   * and must be called from the preload, where `webUtils` is available.
-   */
-  getPathForFile(file: File): string {
-    return webUtils.getPathForFile(file);
+  invoke: (path: string, input: unknown): Promise<RpcResult> => ipcRenderer.invoke('rpc', path, input),
+
+  subscribe(name: string, listener: (payload: unknown) => void): () => void {
+    const existing = listeners.get(name) ?? new Set();
+    listeners.set(name, existing.add(listener));
+    return () => existing.delete(listener);
   },
 
-  /** Synchronous initial theme value — available before React hydrates. */
-  initialTheme: readInitialTheme(),
-};
+  /** Where a dropped or picked file is on disk. */
+  pathForFile: (file: File): string => webUtils.getPathForFile(file),
+} satisfies Transport & Record<string, unknown>;
 
-contextBridge.exposeInMainWorld('electron', electronHandler);
+contextBridge.exposeInMainWorld('bridge', bridge);
 
-export type ElectronHandler = typeof electronHandler;
+export type Bridge = typeof bridge;

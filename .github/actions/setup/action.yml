@@ -1,0 +1,19 @@
+name: Set up
+description: Install Node.js, the npm version that wrote the lockfile, and the dependencies
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        # The major version that Electron itself ships.
+        node-version: 24
+        cache: npm
+    # Another npm can reject a lockfile it did not write, so use the one from
+    # the "packageManager" field in package.json.
+    - run: npm install --global "$(node -p "require('./package.json').packageManager")"
+      shell: bash
+    - run: npm ci
+      shell: bash
+    - run: npx install-electron
+      shell: bash

@@ -1,74 +1,83 @@
-import { test, expect, _electron as electron, type ElectronApplication, type Page } from '@playwright/test';
-import { existsSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { existsSync, readdirSync } from 'node:fs';
+import { mkdtemp, rm } from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { findMainWindow, invoke } from './helpers';
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const releaseDir = path.join(__dirname, '..', '..', 'release');
+import { chromium, expect, test, type Page } from '@playwright/test';
+import { appConfig } from '../../app.config';
 
 /**
- * Locate the binary produced by `npm run pack` for the current platform.
- * Returns null when the app has not been packaged, so this suite can skip
- * instead of failing during a plain `npm run test:e2e`.
+ * What only goes wrong once the app is packaged: files missing from the
+ * archive, the native SQLite binary, and the fuses. The fuses switch off the
+ * inspector that Playwright normally uses, so these tests connect to the page
+ * through Chromium's debugging port.
  */
-function findPackagedBinary(): string | null {
-  const candidates = process.platform === 'darwin'
-    ? ['mac-arm64', 'mac', 'mac-universal'].map((d) =>
-        path.join(releaseDir, d, 'ElectroNext.app', 'Contents', 'MacOS', 'ElectroNext'))
-    : process.platform === 'win32'
-      ? [path.join(releaseDir, 'win-unpacked', 'ElectroNext.exe')]
-      : [path.join(releaseDir, 'linux-unpacked', 'electronext')];
 
-  return candidates.find(existsSync) ?? null;
+const release = path.resolve('release');
+const executable = findExecutable();
+test.skip(!executable, 'Run `npm run pack` first');
+
+function findExecutable(): string | undefined {
+  const folder = existsSync(release)
+    ? readdirSync(release).find((name) => (process.platform === 'darwin' ? name.startsWith('mac') : name.endsWith('unpacked')))
+    : undefined;
+  if (!folder) return undefined;
+  const inside = {
+    darwin: `${appConfig.name}.app/Contents/MacOS/${appConfig.name}`,
+    win32: `${appConfig.name}.exe`,
+    linux: appConfig.slug,
+  }[process.platform as 'darwin' | 'win32' | 'linux'];
+  return path.join(release, folder, inside);
 }
 
-const binary = findPackagedBinary();
+async function withPackagedApp(use: (page: Page) => Promise<void>) {
+  const profile = await mkdtemp(path.join(os.tmpdir(), 'app-packaged-'));
+  const app = spawn(executable!, [`--user-data-dir=${profile}`, '--remote-debugging-port=0', ...(process.env.CI && process.platform === 'linux' ? ['--no-sandbox'] : [])]);
+  try {
+    const endpoint = await new Promise<string>((resolve, reject) => {
+      let output = '';
+      app.stderr.on('data', (chunk: Buffer) => {
+        output += chunk.toString();
+        const match = /DevTools listening on (ws:\/\/\S+)/.exec(output);
+        if (match?.[1]) resolve(match[1]);
+      });
+      app.once('exit', (code) => reject(new Error(`The app exited with code ${code}:\n${output}`)));
+    });
+    const browser = await chromium.connectOverCDP(endpoint);
+    const [context] = browser.contexts();
+    await use(context!.pages()[0] ?? (await context!.waitForEvent('page')));
+    await browser.close();
+  } finally {
+    const exited = new Promise((resolve) => app.once('exit', resolve));
+    app.kill();
+    await exited;
+    await rm(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  }
+}
 
-/**
- * These tests exercise the *packaged* app, which behaves differently from the
- * unpackaged one in ways the main suite cannot see: it has no NODE_ENV, it only
- * contains `dependencies` (not devDependencies), and its resources live inside
- * an asar archive. Regressions here ship to users but are invisible locally.
- */
-test.describe('packaged app', () => {
-  test.skip(binary === null, 'App is not packaged — run `npm run pack` first.');
-
-  let app: ElectronApplication;
-  let page: Page;
-
-  test.beforeAll(async () => {
-    // Deliberately launch WITHOUT NODE_ENV: that is how the OS starts a real
-    // installed app, and relying on it is what previously made shipped builds
-    // fall back to development mode and try to load http://localhost:3000.
-    const env = Object.fromEntries(
-      Object.entries(process.env).filter(([key]) => key !== 'NODE_ENV'),
-    ) as Record<string, string>;
-
-    app = await electron.launch({ executablePath: binary!, env });
-
-    page = await findMainWindow(app);
-    await page.waitForLoadState('load');
+test('the packaged app starts, stores data and is sandboxed', async () => {
+  await withPackagedApp(async (page) => {
+    await expect(page).toHaveURL('app://local/');
+    // #region example
+    await page.getByRole('button', { name: 'New note' }).click();
+    await page.getByLabel('Title').fill('Packaged');
+    await expect(page.getByRole('option', { name: /Packaged/ })).toBeVisible();
+    // #endregion
+    expect(await page.evaluate(() => typeof process)).toBe('undefined');
+    const info = await page.evaluate(() => window.bridge?.invoke('app.info', undefined));
+    expect(info).toMatchObject({ ok: true, data: { name: appConfig.name } });
   });
+});
 
-  test.afterAll(async () => {
-    await app?.close();
+test('the executable cannot be used as Node.js', async () => {
+  const output = await new Promise<string>((resolve) => {
+    const child = spawn(executable!, ['-e', 'console.log("ran as node")', `--user-data-dir=${path.join(os.tmpdir(), 'app-fuse-test')}`], {
+      env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
+    });
+    let text = '';
+    child.stdout.on('data', (chunk: Buffer) => (text += chunk.toString()));
+    child.once('exit', () => resolve(text));
+    setTimeout(() => child.kill(), 4_000);
   });
-
-  test('serves the renderer over the app:// protocol, not a dev server', async () => {
-    expect(page.url()).toMatch(/^app:\/\//);
-  });
-
-  test('renders the real UI', async () => {
-    await expect(page.locator('text=Redux Counter')).toBeVisible();
-    await expect(page.locator('text=IPC Communication')).toBeVisible();
-  });
-
-  test('main-process IPC works inside the asar', async () => {
-    expect(await invoke(page, 'example:ping')).toBe('pong');
-  });
-
-  test('the native better-sqlite3 binding loads from asar.unpacked', async () => {
-    expect(await invoke(page, 'db:query', 'SELECT 1 as ok', [])).toEqual({ rows: [{ ok: 1 }] });
-  });
+  expect(output).not.toContain('ran as node');
 });
