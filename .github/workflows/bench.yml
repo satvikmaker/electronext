@@ -42,7 +42,8 @@ jobs:
           cd ../v1
           npx --yes "$(node -p "require('./package.json').packageManager")" ci
           npm run build && npm run clean:sourcemaps
-          npx electron-builder ${{ matrix.target }} --publish never
+          # It was published without a repository to release to, which electron-builder needs.
+          npx electron-builder ${{ matrix.target }} --publish never -c.publish.owner=satvikmaker -c.publish.repo=electronext
 
       - run: |
           cd ..

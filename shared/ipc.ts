@@ -9,7 +9,7 @@ export interface Call<Input extends z.ZodType = z.ZodType, Output = unknown> {
 }
 
 /** A message the main process pushes to windows. */
-interface Event<Payload = unknown> {
+export interface Event<Payload = unknown> {
   readonly kind: 'event';
   /** Exists only for the type checker. */
   readonly payload?: Payload;
@@ -31,7 +31,7 @@ type CallFn<Input, Output> = undefined extends Input
   : (input: Input) => Promise<Output>;
 
 /** What the renderer sees: async functions for calls, subscribe functions for events. */
-type Client<C extends Contract> = {
+export type Client<C extends Contract> = {
   readonly [F in keyof C]: {
     readonly [M in keyof C[F]]: C[F][M] extends Call<infer I, infer O>
       ? CallFn<z.input<I>, O>

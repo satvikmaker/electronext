@@ -8,7 +8,7 @@ import { allFeatures, features, type Feature } from './features.ts';
 import { checkId, checkName, checkRepository, toSlug, toTitle } from './names.ts';
 
 const packageRoot = path.resolve(import.meta.dirname, '..');
-const { version } = JSON.parse(readFileSync(path.join(packageRoot, 'package.json'), 'utf8')) as { version: string };
+const { version }: { version: string } = JSON.parse(readFileSync(path.join(packageRoot, 'package.json'), 'utf8'));
 
 const help = `
 create-electronext ${version}
@@ -62,7 +62,7 @@ function readArguments() {
       },
     });
   } catch (error) {
-    console.error(`${(error as Error).message}\n${help}`);
+    console.error(`${error instanceof Error ? error.message : String(error)}\n${help}`);
     process.exit(1);
   }
 }
@@ -167,6 +167,7 @@ async function value({ given, fallback, message, check, ask }: Question): Promis
 async function answer<T>(prompt: Promise<T>): Promise<Exclude<T, symbol>> {
   const result = await prompt;
   if (isCancel(result)) stop('Cancelled, nothing was created');
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the only symbol is the one for cancelling
   return result as Exclude<T, symbol>;
 }
 
@@ -177,7 +178,7 @@ function stop(message: string): never {
 
 async function installDependencies(directory: string): Promise<boolean> {
   // The npm that wrote the lockfile. Others may change it, and CI would reject the result.
-  const { packageManager } = JSON.parse(readFileSync(path.join(directory, 'package.json'), 'utf8')) as { packageManager: string };
+  const { packageManager }: { packageManager: string } = JSON.parse(readFileSync(path.join(directory, 'package.json'), 'utf8'));
   const progress = spinner();
   progress.start('Installing the dependencies');
   const install = await run('npx', ['--yes', packageManager, 'install', '--no-audit', '--no-fund'], directory);
@@ -207,8 +208,8 @@ async function run(command: string, args: string[], directory: string): Promise<
     const { stdout } = await promisify(execFile)(command, args, { cwd: directory, shell, maxBuffer: 64 * 1024 * 1024 });
     return { ok: true, output: stdout.trim() };
   } catch (error) {
-    const { stderr, message } = error as Error & { stderr?: string };
-    return { ok: false, output: stderr?.trim() || message };
+    const stderr = error instanceof Error && 'stderr' in error ? String(error.stderr).trim() : '';
+    return { ok: false, output: stderr || String(error) };
   }
 }
 

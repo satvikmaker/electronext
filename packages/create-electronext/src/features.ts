@@ -37,4 +37,4 @@ export const features = {
 
 export type Feature = keyof typeof features;
 
-export const allFeatures = Object.keys(features) as Feature[];
+export const allFeatures: readonly Feature[] = ['example', 'updater', 'storybook'];

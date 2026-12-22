@@ -18,7 +18,7 @@ const textFile = /\.(ts|tsx|mjs|json|css|sql|yml|md)$|_gitignore$/;
 /** Write a project to its directory. `template` is the folder made by scripts/build.ts. */
 export function createProject(project: Project, template: string): void {
   const { directory } = project;
-  const isWanted = (feature: string) => project.features.includes(feature as Feature);
+  const isWanted = (feature: string) => project.features.some((name) => name === feature);
   const dropped = allFeatures.filter((feature) => !isWanted(feature));
 
   mkdirSync(directory, { recursive: true });
@@ -39,7 +39,7 @@ export function createProject(project: Project, template: string): void {
     try {
       text = resolveRegions(source, isWanted);
     } catch (error) {
-      throw new Error(`${path.relative(directory, file)}: ${(error as Error).message}`, { cause: error });
+      throw new Error(`Could not prepare ${path.relative(directory, file)}`, { cause: error });
     }
     text = text.replaceAll('electronext://', `${slug}://`);
     if (text !== source) writeFileSync(file, text);
@@ -70,8 +70,9 @@ function writeAppConfig(project: Project, slug: string): void {
 
 function writePackageJson(project: Project, slug: string, dropped: readonly Feature[]): void {
   edit(path.join(project.directory, 'package.json'), (source) => {
+    const manifest: Record<string, Record<string, string>> = JSON.parse(source);
     const { name: _name, version: _version, description: _description, license: _license, author: _author, homepage: _homepage, repository: _repository, ...rest } =
-      JSON.parse(source) as Record<string, Record<string, string>>;
+      manifest;
 
     for (const feature of dropped) {
       for (const name of features[feature].packages) {

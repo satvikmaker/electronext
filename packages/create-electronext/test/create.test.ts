@@ -34,7 +34,7 @@ const combinations = Array.from({ length: 2 ** allFeatures.length }, (_, bits) =
 for (const chosen of combinations) {
   test(`with ${chosen.join(', ') || 'nothing'}: complete, and no trace of what was left out`, () => {
     const root = create({ features: chosen });
-    const { dependencies = {}, devDependencies } = JSON.parse(read(root, 'package.json')) as Record<string, Record<string, string>>;
+    const { dependencies = {}, devDependencies }: Record<string, Record<string, string>> = JSON.parse(read(root, 'package.json'));
     const installed = { ...dependencies, ...devDependencies, node: '' };
 
     for (const file of sources(root)) {
@@ -64,7 +64,7 @@ test('the project carries its own identity', () => {
   assert.match(config, /slug: 'zoe-s-cafe',/);
   assert.match(config, /repository: \{ owner: 'zoe', name: 'cafe-app' \},/);
 
-  const manifest = JSON.parse(read(root, 'package.json')) as Record<string, unknown>;
+  const manifest: Record<string, unknown> = JSON.parse(read(root, 'package.json'));
   assert.equal(manifest.name, 'zoe-s-cafe');
   assert.equal(manifest.version, '0.1.0');
   for (const field of ['repository', 'homepage', 'author', 'license']) assert.equal(manifest[field], undefined);
