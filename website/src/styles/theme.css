@@ -1,0 +1,63 @@
+/* The app's own colours: ink on paper, and one bright accent. */
+:root {
+  --sl-font: 'Instrument Sans Variable', system-ui, sans-serif;
+  --sl-font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+  --volt: #c8f135;
+  --ink: #111214;
+
+  --sl-color-accent-low: #2a3310;
+  --sl-color-accent: #c8f135;
+  --sl-color-accent-high: #e4f99a;
+  --sl-color-white: #f6f6f4;
+  --sl-color-gray-1: #e6e6e3;
+  --sl-color-gray-2: #c3c3bf;
+  --sl-color-gray-3: #92928e;
+  --sl-color-gray-4: #5b5b59;
+  --sl-color-gray-5: #323335;
+  --sl-color-gray-6: #1b1c1f;
+  --sl-color-black: #111214;
+  --sl-color-text-accent: #c8f135;
+
+  --line: #2a2b2e;
+  --panel: #18191c;
+}
+
+:root[data-theme='light'] {
+  --sl-color-accent-low: #edf7c9;
+  --sl-color-accent: #4d6200;
+  --sl-color-accent-high: #35430a;
+  --sl-color-white: #111214;
+  --sl-color-gray-1: #1b1c1f;
+  --sl-color-gray-2: #323335;
+  --sl-color-gray-3: #5b5b59;
+  --sl-color-gray-4: #82827e;
+  --sl-color-gray-5: #c9c9c5;
+  --sl-color-gray-6: #ececea;
+  --sl-color-gray-7: #f6f6f4;
+  --sl-color-black: #ffffff;
+  --sl-color-text-accent: #4d6200;
+
+  --line: #e2e2de;
+  --panel: #f6f6f4;
+}
+
+h1,
+h2,
+h3 {
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.site-title {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.site-title img {
+  height: 1.75rem;
+}
+
+::selection {
+  background: var(--volt);
+  color: var(--ink);
+}

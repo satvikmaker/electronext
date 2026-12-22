@@ -26,6 +26,7 @@ Version 2 is a new design. [How to move an app](https://satvikmaker.github.io/el
 
 ### Changed
 
+- The example app opens in about half the time: 439 instead of 822 ms on Linux and 444 instead of 803 ms on Windows, as the median of 15 launches on GitHub's runners.
 - Electron 45, Next.js 16, React 19, TypeScript 7, Tailwind CSS 4 and Storybook 11.
 - The main process is bundled with esbuild. What the app itself adds to Electron went from 31 MB to 4 MB, and to 1 MB in a blank project.
 - ESLint was replaced by oxlint, which also uses types.

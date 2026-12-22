@@ -1,0 +1,73 @@
+---
+import { Image } from 'astro:assets';
+
+/** A screenshot of the real app, in the frame that macOS draws around it. */
+interface Props {
+  name: 'notes' | 'palette' | 'settings';
+  alt: string;
+  sizes?: string;
+}
+
+const { name, alt, sizes = '(min-width: 72rem) 70rem, 100vw' } = Astro.props;
+const images = import.meta.glob<{ default: ImageMetadata }>('../assets/app/*.png', { eager: true });
+const light = images[`../assets/app/${name}-light.png`]!.default;
+const dark = images[`../assets/app/${name}-dark.png`]!.default;
+const widths = [560, 1120, 1680, 2240];
+---
+
+<div class="shot">
+  <Image src={light} {alt} {widths} {sizes} class="light" />
+  <Image src={dark} {alt} {widths} {sizes} class="dark" />
+  <span class="buttons" aria-hidden="true"><i></i><i></i><i></i></span>
+</div>
+
+<style>
+  .shot {
+    position: relative;
+    container-type: inline-size;
+    overflow: hidden;
+    border-radius: clamp(6px, 1vw, 12px);
+    box-shadow:
+      0 0 0 1px var(--shot-edge, rgb(0 0 0 / 14%)),
+      0 30px 50px -30px rgb(0 0 0 / 35%);
+  }
+
+  .shot img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  :global([data-theme='light']) .shot .dark,
+  :global([data-theme='dark']) .shot .light {
+    display: none;
+  }
+
+  :global([data-theme='dark']) .shot {
+    --shot-edge: rgb(255 255 255 / 14%);
+  }
+
+  /* Where the app leaves room for them: 16, 15 in a window that is 1120 wide. */
+  .buttons {
+    position: absolute;
+    top: 1.35cqw;
+    left: 1.45cqw;
+    display: flex;
+    gap: 0.72cqw;
+  }
+
+  .buttons i {
+    width: 1.07cqw;
+    height: 1.07cqw;
+    border-radius: 50%;
+    background: #ff5f57;
+  }
+
+  .buttons i:nth-child(2) {
+    background: #febc2e;
+  }
+
+  .buttons i:nth-child(3) {
+    background: #28c840;
+  }
+</style>
