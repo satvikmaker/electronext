@@ -1,12 +1,12 @@
 import { readdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { parentPort, workerData } from 'node:worker_threads';
-import { maxBodyLength, maxTitleLength } from '../../shared/note-limits.ts';
+import { maxBodyLength, maxTitleLength, noteExtensions } from '../../shared/notes.ts';
 import type { WorkerMessage, Workers } from '../core/workers.ts';
 
 type Spec = Workers['read-notes'];
 
-const extensions = new Set(['.md', '.markdown', '.txt']);
+const extensions = new Set(noteExtensions.map((extension) => `.${extension}`));
 
 function post(message: WorkerMessage<'read-notes'>): void {
   parentPort?.postMessage(message);
@@ -41,6 +41,7 @@ async function run({ paths }: Spec['input']): Promise<Spec['output']> {
   const files = (await Promise.all(paths.map(findFiles))).flat();
   const notes: Spec['output'] = [];
   for (const [index, file] of files.entries()) {
+    // Text never has more characters than bytes, so whatever passes here fits in a note.
     if ((await stat(file)).size <= maxBodyLength) notes.push(parse(file, await readFile(file, 'utf8')));
     if (index % 25 === 0) post({ type: 'progress', value: { done: index, total: files.length } });
   }

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { Note } from '../../../shared/contract.ts';
-import { maxTitleLength } from '../../../shared/note-limits.ts';
+import { maxTitleLength } from '../../../shared/notes.ts';
 import { api } from '@/lib/api';
 import { useTranslate } from '@/lib/i18n';
 import { useSettings } from '@/lib/settings';

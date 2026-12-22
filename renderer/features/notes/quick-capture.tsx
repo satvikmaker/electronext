@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type KeyboardEvent } from 'react';
-import { maxTitleLength } from '../../../shared/note-limits.ts';
+import { maxTitleLength } from '../../../shared/notes.ts';
 import { Button } from '@/components/button';
 import { api } from '@/lib/api';
 import { useTranslate } from '@/lib/i18n';

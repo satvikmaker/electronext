@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { call, event } from './ipc.ts';
 import { locales, themes, type Settings } from './settings.ts';
 // #region example
-import { maxBodyLength, maxTitleLength } from './note-limits.ts';
+import { maxBodyLength, maxTitleLength } from './notes.ts';
 // #endregion
 
 /**
@@ -16,6 +16,7 @@ import { maxBodyLength, maxTitleLength } from './note-limits.ts';
  */
 
 const nothing = z.void();
+const secretKey = z.string().max(100);
 
 /** Something the user asked for from a menu, a deep link or a shortcut. */
 export type AppCommand =
@@ -110,9 +111,9 @@ export const contract = {
 
   /** Write-only from the renderer: a secret can be set and removed, never read back. */
   secrets: {
-    has: call(z.string().max(100)).returns<boolean>(),
-    set: call(z.object({ key: z.string().max(100), value: z.string().max(10_000) })).returns<void>(),
-    remove: call(z.string().max(100)).returns<void>(),
+    has: call(secretKey).returns<boolean>(),
+    set: call(z.object({ key: secretKey, value: z.string().max(10_000) })).returns<void>(),
+    remove: call(secretKey).returns<void>(),
   },
 
   // #region updater
