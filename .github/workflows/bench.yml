@@ -52,7 +52,8 @@ jobs:
           cd nextron
           npm install
           npx nextron build --no-pack
-          npx electron-builder ${{ matrix.target }} --publish never
+          # Its icons are for macOS and Windows, and cannot be converted on Linux.
+          npx electron-builder ${{ matrix.target }} --publish never -c.linux.icon="$GITHUB_WORKSPACE/resources/icon.png"
 
       - run: ${{ matrix.display }} node bench/measure.ts "ElectroNext 2=." "ElectroNext 1=../v1" "nextron 10=../nextron" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
