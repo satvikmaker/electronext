@@ -1,9 +1,11 @@
 import path from 'node:path';
 import { app, BrowserWindow, dialog, nativeTheme, screen, type BrowserWindowConstructorOptions } from 'electron';
 import { z } from 'zod';
+import { defaultSettings } from '../../shared/settings.ts';
 import { electronDir, rendererUrl } from './env.ts';
 import type { JsonFile } from './json-file.ts';
 import log from './log.ts';
+import { getSettings } from './settings.ts';
 import { openUserData } from './user-data.ts';
 
 interface WindowSpec {
@@ -66,7 +68,7 @@ export function initWindows(): void {
   });
 }
 
-/** Focus the window if it is open, otherwise create it. It appears once it has rendered. */
+/** Focus the window if it is open, otherwise create it. */
 export function openWindow(name: WindowName): BrowserWindow {
   const existing = windows.get(name);
   if (existing) {
@@ -82,7 +84,9 @@ export function openWindow(name: WindowName): BrowserWindow {
   const window = new BrowserWindow({
     ...options,
     ...saved,
-    show: false,
+    // The exported pages are in the default language, so they can be seen while they load.
+    // In any other language the page has to translate itself first: `app.ready` shows the window.
+    show: getSettings().locale === defaultSettings.locale,
     backgroundColor: colors().background,
     ...(process.platform === 'darwin'
       ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 16, y: 15 } }
@@ -108,8 +112,8 @@ export function openWindow(name: WindowName): BrowserWindow {
   recoverFromCrashes(window);
   // Without its preload the page takes itself for a website in a normal browser.
   window.webContents.on('preload-error', (_event, file, error) => log.error(`${file} failed:`, error));
-  // `app.ready` shows the window. If the page never calls it, show the window
-  // anyway, or the app would seem not to start.
+  // If a hidden page never calls `app.ready`, show the window anyway, or the app
+  // would seem not to start.
   window.webContents.once('did-finish-load', () => {
     setTimeout(() => {
       if (window.isDestroyed() || window.isVisible()) return;

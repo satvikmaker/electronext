@@ -17,7 +17,7 @@ export function startApp(): void {
     }),
 
     ready: (_input, { window }) => {
-      window.show();
+      if (!window.isVisible()) window.show();
       return window === getWindow('main') ? takeCommand(window) : null;
     },
 

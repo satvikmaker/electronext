@@ -42,12 +42,20 @@ export const test = base.extend<Fixtures>({
   },
 
   page: async ({ app }, use) => {
-    const page = await app.firstWindow();
-    // The window is shown once the page has rendered with the real settings.
-    const isVisible = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.isVisible());
-    await expect.poll(isVisible).toBe(true);
-    await use(page);
+    await use(await firstPage(app));
   },
 });
+
+export async function firstPage(app: ElectronApplication): Promise<Page> {
+  const page = await app.firstWindow();
+  await untilReady(page);
+  return page;
+}
+
+/** The window opens before React has taken over the page, which marks the elements and then runs its effects. */
+export async function untilReady(page: Page): Promise<void> {
+  await page.waitForFunction(() => Object.keys(document.body).some((key) => key.startsWith('__react')));
+  await page.evaluate(() => new Promise((resolve) => requestIdleCallback(resolve)));
+}
 
 export { expect };

@@ -16,6 +16,9 @@ import path from 'node:path';
 import { noteExtensions } from '../shared/notes.ts';
 import { openNoteFile, startNotes } from './features/notes/index.ts';
 // #endregion
+// #region updater
+import { startUpdater } from './features/updater.ts';
+// #endregion
 
 app.setName(appConfig.name);
 app.setAppUserModelId(appConfig.id);
@@ -78,6 +81,9 @@ function start(): void {
       // #region example
       startNotes();
       // #endregion
+      // #region updater
+      startUpdater();
+      // #endregion
       startIpc();
       [...waiting, ...targetsIn(process.argv)].forEach(open);
     })
@@ -85,15 +91,6 @@ function start(): void {
       showError(`${appConfig.name} could not start`, error);
       app.exit(1);
     });
-
-  // #region updater
-  // Loaded after the window has opened, and an app that cannot update still works.
-  app
-    .whenReady()
-    .then(() => import('./features/updater.ts'))
-    .then(({ startUpdater }) => startUpdater())
-    .catch((error: unknown) => log.error('Updates are not available:', error));
-  // #endregion
 }
 
 /** Log a failure that no page can show, and tell the user in a dialog. */

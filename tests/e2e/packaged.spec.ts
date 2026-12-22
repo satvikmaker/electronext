@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { chromium, expect, test, type Page } from '@playwright/test';
 import { appConfig } from '../../app.config';
+import { untilReady } from './app';
 
 /**
  * What only goes wrong once the app is packaged: files missing from the
@@ -61,6 +62,7 @@ async function withPackagedApp(use: (page: Page) => Promise<void>) {
 test('the packaged app starts, stores data and is sandboxed', async () => {
   await withPackagedApp(async (page) => {
     await expect(page).toHaveURL('app://local/');
+    await untilReady(page);
     // #region example
     await page.getByRole('button', { name: 'New note' }).click();
     await page.getByLabel('Title').fill('Packaged');

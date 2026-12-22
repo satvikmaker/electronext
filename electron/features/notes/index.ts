@@ -14,25 +14,31 @@ import { createNotesRepository } from './repository.ts';
 
 const quickCaptureShortcut = 'CommandOrControl+Shift+Space';
 
-let notes: ReturnType<typeof createNotesRepository>;
+let repository: ReturnType<typeof createNotesRepository> | undefined;
+
+/** The first use opens the database. Opening it at startup would keep the page waiting for its files. */
+function notes(): ReturnType<typeof createNotesRepository> {
+  if (!repository) {
+    const db = openDatabase(
+      path.join(app.getPath('userData'), 'notes.db'),
+      path.join(app.getAppPath(), 'electron', 'migrations'),
+    );
+    app.on('will-quit', () => db.close());
+    repository = createNotesRepository(db);
+  }
+  return repository;
+}
 
 export function startNotes(): void {
-  const db = openDatabase(
-    path.join(app.getPath('userData'), 'notes.db'),
-    path.join(app.getAppPath(), 'electron', 'migrations'),
-  );
-  app.on('will-quit', () => db.close());
-  notes = createNotesRepository(db);
-
   implement('notes', {
-    list: ({ search }) => notes.list(search),
-    get: (id) => notes.get(id),
-    create: (note) => changed(notes.create(note)),
-    update: (change) => changed(notes.update(change)),
-    remove: (id) => changed(notes.remove(id)),
+    list: ({ search }) => notes().list(search),
+    get: (id) => notes().get(id),
+    create: (note) => changed(notes().create(note)),
+    update: (change) => changed(notes().update(change)),
+    remove: (id) => changed(notes().remove(id)),
 
     exportFile: async (id, { window }) => {
-      const note = notes.get(id);
+      const note = notes().get(id);
       const { canceled, filePath } = await dialog.showSaveDialog(window, {
         defaultPath: `${note.title.replace(/[\\/:*?"<>|]/g, '-') || 'Untitled'}.md`,
         filters: [{ name: 'Markdown', extensions: ['md'] }],
@@ -50,7 +56,7 @@ export function startNotes(): void {
       try {
         const found = await runWorker('read-notes', { paths: chosen }, report);
         if (found.tooLarge.length > 0) log.warn('Too large to import:', found.tooLarge);
-        const count = changed(notes.createMany(found.notes));
+        const count = changed(notes().createMany(found.notes));
         report({ done: count, total: count });
         return count;
       } catch (error) {
@@ -70,7 +76,7 @@ export function startNotes(): void {
 export async function openNoteFile(file: string): Promise<void> {
   const { notes: [note] } = await runWorker('read-notes', { paths: [path.resolve(file)] }, () => {});
   if (!note) throw new Error('It is too large, or it is not a note');
-  const { id } = changed(notes.create(note));
+  const { id } = changed(notes().create(note));
   runCommand({ type: 'open-note', id });
 }
 

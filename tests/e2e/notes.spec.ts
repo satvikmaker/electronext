@@ -2,7 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { ElectronApplication, Page } from '@playwright/test';
 import { appConfig } from '../../app.config';
-import { expect, test } from './app';
+import { expect, firstPage, test } from './app';
 
 const list = (page: Page) => page.getByRole('listbox', { name: 'Notes' });
 
@@ -25,24 +25,24 @@ function chooseFromNextMenu(app: ElectronApplication, label: string) {
 
 test('a note is saved and is still there after a restart', async ({ launch }) => {
   let app = await launch();
-  await write(await app.firstWindow(), 'Persistent', 'Still here');
+  await write(await firstPage(app), 'Persistent', 'Still here');
   await app.close();
 
   app = await launch();
-  const page = await app.firstWindow();
+  const page = await firstPage(app);
   await list(page).getByText('Persistent').click();
   await expect(page.getByLabel('Start writing')).toHaveValue('Still here');
 });
 
 test('the last keystrokes are saved when the window closes at once', async ({ launch }) => {
   let app = await launch();
-  let page = await app.firstWindow();
+  let page = await firstPage(app);
   await page.getByRole('button', { name: 'New note' }).click();
   await page.getByLabel('Title').fill('Closed in a hurry');
   await app.close();
 
   app = await launch();
-  page = await app.firstWindow();
+  page = await firstPage(app);
   await expect(list(page).getByText('Closed in a hurry')).toBeVisible();
 });
 
@@ -113,11 +113,11 @@ test('a deep link opens its note, also from another page', async ({ app, page })
 
 test('a link that starts the app is followed once the window is ready', async ({ launch }) => {
   let app = await launch();
-  await write(await app.firstWindow(), 'Cold start', 'Opened from outside');
+  await write(await firstPage(app), 'Cold start', 'Opened from outside');
   await app.close();
 
   app = await launch(`${appConfig.protocol}://notes/1`);
-  await expect((await app.firstWindow()).getByLabel('Start writing')).toHaveValue('Opened from outside');
+  await expect((await firstPage(app)).getByLabel('Start writing')).toHaveValue('Opened from outside');
 });
 
 test('the palette finds notes and runs commands from the keyboard', async ({ page }) => {
