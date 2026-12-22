@@ -73,6 +73,7 @@ test('a folder of Markdown is imported by a worker', async ({ app, page, profile
   await mkdir(path.join(folder, 'nested'), { recursive: true });
   await writeFile(path.join(folder, 'one.md'), '# From the heading\n\nBody one');
   await writeFile(path.join(folder, 'nested', 'two.txt'), 'No heading');
+  await writeFile(path.join(folder, 'long.md'), `# ${'Very long '.repeat(40)}\n\nBody`);
   await writeFile(path.join(folder, 'skipped.png'), 'not a note');
 
   await app.evaluate(({ dialog }, chosen) => {
@@ -80,9 +81,15 @@ test('a folder of Markdown is imported by a worker', async ({ app, page, profile
   }, folder);
   await page.getByRole('button', { name: 'Import' }).click();
 
-  await expect(page.getByText('Imported 2 notes')).toBeVisible();
+  await expect(page.getByText('Imported 3 notes')).toBeVisible();
   await expect(list(page).getByText('From the heading')).toBeVisible();
   await expect(list(page).getByText('two', { exact: true })).toBeVisible();
+
+  // A heading too long for a title stays in the body, and the note can still be edited.
+  await list(page).getByText('long', { exact: true }).click();
+  await page.getByLabel('Start writing').press('End');
+  await page.keyboard.type('!');
+  await expect(page.getByRole('status').last()).toHaveText('Saved');
 });
 
 test('quick capture saves to the main window', async ({ app, page }) => {

@@ -1,6 +1,9 @@
 import { z } from 'zod';
 import { call, event } from './ipc.ts';
 import { locales, themes, type Settings } from './settings.ts';
+// #region example
+import { maxBodyLength, maxTitleLength } from './note-limits.ts';
+// #endregion
 
 /**
  * Every message between the renderer and the main process.
@@ -59,8 +62,8 @@ export interface ImportProgress {
 }
 
 const id = z.int().positive();
-const title = z.string().max(300);
-const body = z.string().max(5_000_000);
+const title = z.string().max(maxTitleLength);
+const body = z.string().max(maxBodyLength);
 const newNote = z.object({ title: title.optional(), body: body.optional() });
 const noteChange = z.object({ id, ...newNote.shape, pinned: z.boolean().optional() });
 

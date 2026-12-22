@@ -12,6 +12,7 @@ export const features = {
       'renderer/app/quick',
       'renderer/features',
       'renderer/lib/format.ts',
+      'shared/note-limits.ts',
       'tests/e2e/notes.spec.ts',
       'tests/unit/notes.test.ts',
     ],

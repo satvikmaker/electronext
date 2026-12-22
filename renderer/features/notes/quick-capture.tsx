@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type KeyboardEvent } from 'react';
+import { maxTitleLength } from '../../../shared/note-limits.ts';
 import { Button } from '@/components/button';
 import { api } from '@/lib/api';
 import { useTranslate } from '@/lib/i18n';
@@ -14,7 +15,7 @@ export function QuickCapture() {
 
   async function save() {
     const [title = '', ...rest] = text.trim().split('\n');
-    if (title) await api.notes.create({ title: title.slice(0, 300), body: rest.join('\n').trim() });
+    if (title) await api.notes.create({ title: title.slice(0, maxTitleLength), body: rest.join('\n').trim() });
     window.close();
   }
 

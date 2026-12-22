@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { Note } from '../../../shared/contract.ts';
+import { maxTitleLength } from '../../../shared/note-limits.ts';
 import { api } from '@/lib/api';
 import { useTranslate } from '@/lib/i18n';
 import { useSettings } from '@/lib/settings';
@@ -50,7 +51,7 @@ function Fields({ id, initial }: { id: number; initial: Draft }) {
           placeholder={t('notes.titlePlaceholder')}
           aria-label={t('notes.titlePlaceholder')}
           spellCheck={spellcheck}
-          maxLength={300}
+          maxLength={maxTitleLength}
           className="mb-3 w-full bg-transparent text-2xl font-bold tracking-tight outline-none placeholder:text-quiet/60"
         />
         <textarea
