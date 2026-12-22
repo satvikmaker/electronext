@@ -9,6 +9,7 @@ import { api } from '@/lib/api';
 import { formatWhen } from '@/lib/format';
 import { useTranslate } from '@/lib/i18n';
 import { usePlatform, useSettings } from '@/lib/settings';
+import { useShortcut } from '@/lib/use-shortcut';
 import { requestNote, selectNote } from './selection';
 
 interface NoteListProps {
@@ -25,13 +26,7 @@ export function NoteList({ notes, search, onSearch, selected, onOpen }: NoteList
   const platform = usePlatform();
   const searchInput = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    const onFind = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'f' && (event.metaKey || event.ctrlKey)) searchInput.current?.select();
-    };
-    window.addEventListener('keydown', onFind);
-    return () => window.removeEventListener('keydown', onFind);
-  }, []);
+  useShortcut('f', () => searchInput.current?.select());
 
   function onKeyDown(event: KeyboardEvent) {
     if (event.key === 'Enter' && selected !== null) onOpen();

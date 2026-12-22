@@ -5,6 +5,7 @@ import { themes } from '../../shared/settings.ts';
 import { api } from '@/lib/api';
 import { useRunCommand } from '@/lib/commands';
 import { useTranslate } from '@/lib/i18n';
+import { useShortcut } from '@/lib/use-shortcut';
 import { CommandIcon, SearchIcon } from './icons';
 // #region example
 import { useQuery } from '@/lib/use-query';
@@ -23,15 +24,7 @@ export function CommandPalette() {
   const dialog = useRef<HTMLDialogElement>(null);
   const [isOpen, setIsOpen] = useState(false);
 
-  useEffect(() => {
-    const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== 'k' || !(event.metaKey || event.ctrlKey)) return;
-      event.preventDefault();
-      setIsOpen((open) => !open);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  useShortcut('k', () => setIsOpen((open) => !open));
 
   useEffect(() => {
     if (isOpen) dialog.current?.showModal();
