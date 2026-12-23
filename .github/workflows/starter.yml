@@ -3,7 +3,7 @@ name: Starter kit
 # Checks that what `npm create electronext` produces works, with every combination of features.
 on:
   push:
-    branches: [master]
+    branches: [main]
   pull_request:
 
 permissions:

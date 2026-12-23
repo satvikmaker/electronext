@@ -20,7 +20,7 @@ export default defineConfig({
         { icon: 'npm', label: 'npm', href: 'https://www.npmjs.com/package/create-electronext' },
         { icon: 'github', label: 'GitHub', href: repository },
       ],
-      editLink: { baseUrl: `${repository}/edit/master/website/` },
+      editLink: { baseUrl: `${repository}/edit/main/website/` },
       customCss: ['@fontsource-variable/instrument-sans', '@fontsource-variable/geist-mono', './src/styles/theme.css'],
       head: [
         { tag: 'meta', attrs: { property: 'og:image', content: `${site}${base}/og.png` } },

@@ -115,6 +115,10 @@ test('the command creates a project without asking when there is no terminal', (
   assert.ok(!existsSync(path.join(directory, 'from-cli', 'electron/features/updater.ts')));
   assert.ok(!existsSync(path.join(directory, 'from-cli', '.git')));
 
+  assert.equal(run('with-git', '--no-install').status, 0);
+  const branch = read(directory, 'with-git', '.git/HEAD').trim().replace('ref: refs/heads/', '');
+  assert.ok(read(directory, 'with-git', '.github/workflows/ci.yml').includes(`branches: [${branch}]`), 'CI runs on the branch that git starts with');
+
   const again = run('from-cli', '--no-install');
   assert.equal(again.status, 1);
   assert.match(again.stdout, /not empty/);

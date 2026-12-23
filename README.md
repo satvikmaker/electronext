@@ -7,7 +7,7 @@
 **Build desktop apps with Next.js and Electron.**
 
 [![npm](https://img.shields.io/npm/v/create-electronext?color=111214&label=npm)](https://www.npmjs.com/package/create-electronext)
-[![CI](https://img.shields.io/github/actions/workflow/status/satvikmaker/electronext/ci.yml?branch=master&label=CI)](https://github.com/satvikmaker/electronext/actions)
+[![CI](https://img.shields.io/github/actions/workflow/status/satvikmaker/electronext/ci.yml?branch=main&label=CI)](https://github.com/satvikmaker/electronext/actions)
 [![license](https://img.shields.io/npm/l/create-electronext?color=111214)](LICENSE)
 
 [Documentation](https://satvikmaker.github.io/electronext/) · [Quick start](https://satvikmaker.github.io/electronext/start/quick-start/) · [Comparison](https://satvikmaker.github.io/electronext/compare/overview/) · [Releases](https://satvikmaker.github.io/electronext/project/releases/)

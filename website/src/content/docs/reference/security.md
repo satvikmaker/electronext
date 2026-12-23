@@ -18,7 +18,7 @@ The assumption is that one day a script you did not write will run in a page. It
 | Use the camera, microphone or location | Permissions are denied unless listed. Electron's default is to grant them | `permissions are denied unless they are on the list` |
 | Leave the app, or open `file://` links | Navigation is blocked. Only `https:` and `mailto:` links open, in the browser | `the window cannot leave the app, and links open outside` |
 
-The tests are in [`tests/e2e/security.spec.ts`](https://github.com/satvikmaker/electronext/blob/master/tests/e2e/security.spec.ts), and they are part of your project, so they protect your changes too.
+The tests are in [`tests/e2e/security.spec.ts`](https://github.com/satvikmaker/electronext/blob/main/tests/e2e/security.spec.ts), and they are part of your project, so they protect your changes too.
 
 ## The packaged app
 

@@ -5,7 +5,7 @@ description: Short answers to common questions about ElectroNext.
 
 ## Can I use it for a commercial app?
 
-Yes. ElectroNext has the [MIT licence](https://github.com/satvikmaker/electronext/blob/master/LICENSE). The code in your project is yours, and you do not have to mention ElectroNext anywhere.
+Yes. ElectroNext has the [MIT licence](https://github.com/satvikmaker/electronext/blob/main/LICENSE). The code in your project is yours, and you do not have to mention ElectroNext anywhere.
 
 ## Do I have to use the notes example?
 

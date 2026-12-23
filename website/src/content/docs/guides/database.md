@@ -7,7 +7,7 @@ The example stores its notes in SQLite through [better-sqlite3](https://github.c
 
 ## Queries live in one file
 
-[`repository.ts`](https://github.com/satvikmaker/electronext/blob/master/electron/features/notes/repository.ts) contains all the SQL for notes. The rest of the app sees functions such as `list`, `get` and `update`, so the page never sends SQL.
+[`repository.ts`](https://github.com/satvikmaker/electronext/blob/main/electron/features/notes/repository.ts) contains all the SQL for notes. The rest of the app sees functions such as `list`, `get` and `update`, so the page never sends SQL.
 
 ```ts
 const selectOne = db.prepare<[number], NoteRow>('SELECT * FROM notes WHERE id = ?');

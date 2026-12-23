@@ -13,7 +13,7 @@ sandboxed      + settings    full access
 
 ## The renderer is a static Next.js site
 
-`next build` exports the app in `renderer/` to plain HTML, CSS and JavaScript. There is no Next.js server in the finished app, and no port open on the user's machine. The files are served from inside the package under `app://local/`, by [`electron/core/protocol.ts`](https://github.com/satvikmaker/electronext/blob/master/electron/core/protocol.ts).
+`next build` exports the app in `renderer/` to plain HTML, CSS and JavaScript. There is no Next.js server in the finished app, and no port open on the user's machine. The files are served from inside the package under `app://local/`, by [`electron/core/protocol.ts`](https://github.com/satvikmaker/electronext/blob/main/electron/core/protocol.ts).
 
 A custom scheme instead of `file://` gives the page a real origin. Absolute paths, `fetch`, storage and a strict Content Security Policy work as they do on the web.
 

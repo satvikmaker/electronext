@@ -118,4 +118,4 @@ If nothing catches a failed call, the app shows a notice with the message and lo
 - an input with a missing, extra or `undefined` field
 - a call named `on…`, or an event that is not
 
-These are covered by [a test of the types themselves](https://github.com/satvikmaker/electronext/blob/master/tests/unit/ipc-types.test.ts).
+These are covered by [a test of the types themselves](https://github.com/satvikmaker/electronext/blob/main/tests/unit/ipc-types.test.ts).

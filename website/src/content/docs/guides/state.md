@@ -28,7 +28,7 @@ A note written in the quick capture window appears in the main window without ei
 
 ## State that belongs to one window
 
-Use React state. For something several components share, such as which note is open, a module with `useSyncExternalStore` is enough: see [`selection.ts`](https://github.com/satvikmaker/electronext/blob/master/renderer/features/notes/selection.ts).
+Use React state. For something several components share, such as which note is open, a module with `useSyncExternalStore` is enough: see [`selection.ts`](https://github.com/satvikmaker/electronext/blob/main/renderer/features/notes/selection.ts).
 
 ## Settings
 

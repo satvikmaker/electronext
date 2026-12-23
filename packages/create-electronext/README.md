@@ -6,7 +6,7 @@ Create a desktop app with Next.js and Electron.
 npm create electronext@latest
 ```
 
-![The notes app that a new project contains](https://raw.githubusercontent.com/satvikmaker/electronext/master/website/public/notes-light.png)
+![The notes app that a new project contains](https://raw.githubusercontent.com/satvikmaker/electronext/main/website/public/notes-light.png)
 
 You get an app that already works, and all of its code:
 
@@ -37,4 +37,4 @@ npm create electronext@latest my-app -- --yes --blank
 
 Needs Node.js 22.22.1 or later.
 
-[Documentation](https://satvikmaker.github.io/electronext/) · [Repository](https://github.com/satvikmaker/electronext) · [MIT licence](https://github.com/satvikmaker/electronext/blob/master/LICENSE)
+[Documentation](https://satvikmaker.github.io/electronext/) · [Repository](https://github.com/satvikmaker/electronext) · [MIT licence](https://github.com/satvikmaker/electronext/blob/main/LICENSE)
