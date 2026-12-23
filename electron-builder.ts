@@ -38,6 +38,9 @@ export default {
     enableEmbeddedAsarIntegrityValidation: true,
     onlyLoadAppFromAsar: true,
     grantFileProtocolExtraPrivileges: false,
+    // Setting the fuses breaks the signature that Electron comes with, and a Mac with Apple
+    // silicon kills an app like that when it starts. A certificate replaces this one later.
+    resetAdHocDarwinSignature: true,
   },
 
   protocols: [{ name: appConfig.name, schemes: [appConfig.protocol] }],
