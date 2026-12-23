@@ -109,8 +109,8 @@ export function NoteList({ notes: loaded, error, search, onSearch, selected }: N
             if (isDelete && current) void remove(current);
             else onKeyDown(event);
           }}
-          // The menu key. With the mouse, a note handles it.
-          onContextMenu={(event) => event.button !== 2 && current && void showMenu(current)}
+          // The menu key has no button. With the mouse, the note under it handles this.
+          onContextMenu={(event) => event.button === -1 && current && void showMenu(current)}
           className="grow space-y-px overflow-y-auto px-2 pb-2 -outline-offset-2"
         >
           {notes.map((note) => (
@@ -155,7 +155,7 @@ function NoteItem({ note, selected, onContextMenu }: { note: NoteSummary; select
       role="option"
       aria-selected={selected}
       onClick={() => selectNote(note.id)}
-      onContextMenu={(event) => event.button === 2 && onContextMenu()}
+      onContextMenu={(event) => event.button !== -1 && onContextMenu()}
       className="rounded-md px-2.5 py-2 hover:bg-hover aria-selected:bg-selected"
     >
       <div className="flex items-center gap-1.5">

@@ -91,6 +91,21 @@ test('the context menu pins and deletes', async ({ app, page }) => {
   await expect(list(page).getByRole('option')).toHaveCount(1);
 });
 
+test('the context menu is about the note that was clicked, not the selected one', async ({ app, page }) => {
+  await write(page, 'Clicked', '');
+  await write(page, 'Selected', '');
+  await agreeToNextQuestion(app);
+  await chooseFromNextMenu(app, 'Delete');
+  // On macOS, Control and a click is a right click with the left button.
+  await list(page).getByText('Clicked').click(process.platform === 'darwin' ? { modifiers: ['Control'] } : { button: 'right' });
+  await expect(list(page).getByRole('option')).toHaveText([/Selected/]);
+
+  await write(page, 'Other', '');
+  await list(page).getByText('Selected').click();
+  await list(page).press('ContextMenu');
+  await expect(list(page).getByRole('option')).toHaveText([/Other/]);
+});
+
 test('the list works from the keyboard', async ({ app, page }) => {
   await write(page, 'Third', 'Body');
   // An empty note, which must not take the cursor from the list.

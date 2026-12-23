@@ -117,3 +117,22 @@ test('media can be played from any position', async ({ page }) => {
   expect(range).toMatch(/^bytes 5-14\//);
   expect(await page.evaluate(() => fetch('/index.html/nothing.js').then(({ status: code }) => code))).toBe(404);
 });
+
+test('a secret is stored encrypted, and can be removed', async ({ app, page, profile }) => {
+  // Not the real keychain: that would ask the person at this computer for permission.
+  await app.evaluate(({ safeStorage }) => {
+    safeStorage.isAsyncEncryptionAvailable = () => Promise.resolve(true);
+    safeStorage.encryptStringAsync = (text) => Promise.resolve(Buffer.from(`locked ${text}`));
+  });
+  const call = (name: string, input: unknown) =>
+    page.evaluate((args) => window.bridge?.invoke(args.name, args.input), { name, input });
+  const stored = async (): Promise<unknown> => JSON.parse(await readFile(path.join(profile, 'secrets.json'), 'utf8'));
+
+  expect(await call('secrets.set', { key: 'api-token', value: 'abc' })).toMatchObject({ ok: true });
+  expect(await call('secrets.has', 'api-token')).toEqual({ ok: true, data: true });
+  await expect.poll(stored).toEqual({ 'api-token': Buffer.from('locked abc').toString('base64') });
+
+  expect(await call('secrets.remove', 'api-token')).toMatchObject({ ok: true });
+  expect(await call('secrets.has', 'api-token')).toEqual({ ok: true, data: false });
+  await expect.poll(stored).toEqual({});
+});
