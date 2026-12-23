@@ -1,13 +1,21 @@
+import { createRequire } from 'node:module';
 import type { Configuration } from 'electron-builder';
 import { appConfig } from './app.config.ts';
 import { locales } from './shared/settings.ts';
 
 const { owner, name: repo } = appConfig.repository;
+/** Apple silicon and Intel. Each Mac downloads and updates to its own. */
+const macs = ['arm64', 'x64'] as const;
+const electron: { version: string } = createRequire(import.meta.url)('electron/package.json');
 
 export default {
   appId: appConfig.id,
   productName: appConfig.name,
   copyright: appConfig.copyright,
+  // In a workspace, Electron is not in the node_modules of this folder, where electron-builder looks.
+  electronVersion: electron.version,
+  // Debian packages must have one.
+  extraMetadata: { homepage: `https://github.com/${owner}/${repo}` },
   directories: { output: 'release', buildResources: 'resources' },
 
   // The main process and the renderer are already bundled.
@@ -50,7 +58,12 @@ export default {
 
   mac: {
     category: 'public.app-category.productivity',
-    target: ['dmg', 'zip'],
+    target: [
+      { target: 'dmg', arch: [...macs] },
+      // The updater installs from this one.
+      { target: 'zip', arch: [...macs] },
+    ],
+    artifactName: '${productName}-${version}-${arch}.${ext}',
     hardenedRuntime: true,
     // Signing and notarization start by themselves once the credentials are in
     // the environment. See docs: Releasing.

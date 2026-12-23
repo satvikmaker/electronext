@@ -4,7 +4,9 @@
   "options": { "typeAware": true },
   "categories": { "correctness": "error", "suspicious": "error", "perf": "error" },
   "env": { "browser": true, "node": true, "es2024": true },
+  // #region electronext
   "ignorePatterns": ["website", "packages/*/template"],
+  // #endregion
   "rules": {
     // The JSX transform imports React itself.
     "react/react-in-jsx-scope": "off",
