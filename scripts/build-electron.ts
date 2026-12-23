@@ -8,8 +8,8 @@ const root = path.resolve(import.meta.dirname, '..');
  * The main process, the preload and the workers, each bundled into one file.
  *
  * One file starts faster than a tree of modules read out of the asar archive,
- * and node_modules can stay out of the package. Only better-sqlite3 has to be
- * shipped as it is, because it loads a native binary.
+ * and node_modules can stay out of the package. A package that loads a native
+ * binary has to be shipped as it is, so it goes to `external`.
  */
 export function electronBuild({ production }: { production: boolean }): BuildOptions {
   return {
@@ -27,7 +27,12 @@ export function electronBuild({ production }: { production: boolean }): BuildOpt
     platform: 'node',
     format: 'cjs',
     target: 'node24',
-    external: ['electron', 'better-sqlite3'],
+    external: [
+      'electron',
+      // #region example
+      'better-sqlite3',
+      // #endregion
+    ],
     minify: production,
     sourcemap: production ? false : 'linked',
     logLevel: 'info',

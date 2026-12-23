@@ -1,11 +1,25 @@
 version: 2
 updates:
   - package-ecosystem: npm
-    directories: ['/', '/packages/create-electronext', '/website']
+    directories: ['/', '/packages/create-electronext']
     schedule: { interval: monthly }
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # These describe the Node.js that Electron comes with, so they change together with Electron.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+  - package-ecosystem: npm
+    directory: /website
+    schedule: { interval: monthly }
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # @astrojs/check accepts version 6 at most.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directories: ['/', '/.github/actions/setup']
     schedule: { interval: monthly }

@@ -24,13 +24,15 @@ import { startUpdater } from './features/updater.ts';
 // #endregion
 ```
 
+Lines between `#region electronext` and `#endregion` are only for this repository, and never copied. In Markdown the comments are `<!-- #region … -->`.
+
 `packages/create-electronext/src/features.ts` lists which files and packages belong to each part. To try your change as a new project:
 
 ```bash
 cd packages/create-electronext
 npm install
 npm run build
-node dist/index.js /tmp/my-app --yes --blank
+node bin.js /tmp/my-app --yes --blank
 ```
 
 ## Before you open a pull request

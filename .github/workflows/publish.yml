@@ -33,5 +33,6 @@ jobs:
           if [ -n "$(npm view "create-electronext@$version" version 2>/dev/null)" ]; then
             echo "$version is already on npm"
           else
-            npm publish
+            # A prerelease must not become what `npm create electronext` gives everyone.
+            case "$version" in *-*) npm publish --tag next ;; *) npm publish ;; esac
           fi

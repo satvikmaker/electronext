@@ -11,7 +11,8 @@ export function UpdateStatus() {
   const [state, setState] = useState<UpdateState | null>(null);
 
   useEffect(() => {
-    void api.updater.state().then(setState);
+    // An event that arrives before the answer is newer.
+    void api.updater.state().then((first) => setState((current) => current ?? first));
     return api.updater.onState(setState);
   }, []);
 

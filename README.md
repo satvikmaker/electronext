@@ -63,9 +63,10 @@ There is no channel to name, no preload to edit and no code to generate.
 - **A locked-down page.** Sandbox, a Content Security Policy with nonces, no permissions unless you list them, and [a test for each limit](https://satvikmaker.github.io/electronext/reference/security/).
 - **Windows** that open where they were closed, without a white flash, and recover from a crash.
 - **Settings** in every window at once, and **secrets** in the system's keychain that the page cannot read back.
+- **Light and dark, English and Spanish,** in the page, the menus and the dialogs. Add your own language in one file.
 - **SQLite** with migrations and full-text search. Nothing to compile.
 - **Workers** with typed progress, **deep links**, file associations, menus and a command palette.
-- **Updates and installers** for macOS, Windows and Linux, from one git tag.
+- **Updates and installers** for macOS (Apple silicon and Intel), Windows and Linux, from one git tag.
 - **Tests** for the logic, for the real app and for the packaged app, on three systems.
 
 Next.js 16 · React 19 · Electron 45 · TypeScript 7 · Tailwind CSS 4. Take only the parts you want: `--blank`, `--no-updater`, `--no-storybook`.

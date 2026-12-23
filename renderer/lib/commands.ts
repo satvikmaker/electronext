@@ -11,6 +11,8 @@ export function useRunCommand(): (command: AppCommand) => void {
   const router = useRouter();
 
   return (command) => {
+    // Whatever is open on top, such as the palette, would hide where the command leads.
+    for (const dialog of document.querySelectorAll('dialog')) dialog.close();
     switch (command.type) {
       case 'navigate':
         router.push(command.to);

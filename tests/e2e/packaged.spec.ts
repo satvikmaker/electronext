@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -20,17 +20,15 @@ const executable = findExecutable() ?? '';
 test.skip(!executable, 'Run `npm run pack` first');
 
 function findExecutable(): string | undefined {
-  const folder = existsSync(release)
-    ? readdirSync(release).find((name) => (process.platform === 'darwin' ? name.startsWith('mac') : name.endsWith('unpacked')))
-    : undefined;
-  if (!folder) return undefined;
+  // An installer for another kind of processor leaves its own folder beside this one.
+  const arch = process.arch === 'x64' ? '' : `-${process.arch}`;
   const paths: Partial<Record<NodeJS.Platform, string>> = {
-    darwin: `${appConfig.name}.app/Contents/MacOS/${appConfig.name}`,
-    win32: `${appConfig.name}.exe`,
-    linux: appConfig.slug,
+    darwin: `mac${arch}/${appConfig.name}.app/Contents/MacOS/${appConfig.name}`,
+    win32: `win${arch}-unpacked/${appConfig.name}.exe`,
+    linux: `linux${arch}-unpacked/${appConfig.slug}`,
   };
-  const inside = paths[process.platform];
-  return inside && path.join(release, folder, inside);
+  const file = path.join(release, paths[process.platform] ?? '');
+  return existsSync(file) ? file : undefined;
 }
 
 async function withPackagedApp(use: (page: Page) => Promise<void>) {

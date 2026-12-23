@@ -52,6 +52,11 @@ for (const chosen of combinations) {
     }
     for (const feature of allFeatures.filter((name) => !chosen.includes(name))) {
       for (const file of features[feature].files) assert.ok(!existsSync(path.join(root, file)), file);
+      for (const file of [...sources(root), '.oxlintrc.json', 'AGENTS.md', 'README.md']) {
+        for (const name of features[feature].packages) {
+          assert.ok(!new RegExp(`(^|[^\\w/-])${name}([^\\w/-]|$)`).test(read(root, file)), `${file} mentions ${name}`);
+        }
+      }
     }
   });
 }
@@ -72,12 +77,17 @@ test('the project carries its own identity', () => {
   assert.match(read(root, 'README.md'), /^# Zoë's Café/);
   assert.match(read(root, '.gitignore'), /node_modules/);
 
-  for (const file of sources(root)) assert.doesNotMatch(read(root, file), /satvikmaker|Satvik|electronext:/i, file);
+  for (const file of [...sources(root), '.oxlintrc.json', 'AGENTS.md']) {
+    assert.doesNotMatch(read(root, file), /satvikmaker|Satvik|electronext:|#(end)?region/i, file);
+  }
+  assert.doesNotMatch(read(root, '.oxlintrc.json'), /website|packages/);
+  assert.match(read(create({ name: 'Cash $& Co $$' }), 'README.md'), /^# Cash \$& Co \$\$/);
 });
 
 test('regions', () => {
   const source = 'a\n// #region x\nb\n// #endregion\nc\n{/* #region y */}\nd\n{/* #endregion */}\n# #region z\ne\n# #endregion';
   assert.equal(resolveRegions(source, (feature) => feature === 'x'), 'a\nb\nc');
+  assert.equal(resolveRegions('a\n<!-- #region x -->\nb\n<!-- #endregion -->', () => true), 'a\nb');
   assert.throws(() => resolveRegions('// #region x', () => true), /never closed/);
   assert.throws(() => resolveRegions('// #endregion', () => true), /without/);
   assert.throws(() => resolveRegions('// #region x\n// #region y', () => true), /inside/);
@@ -86,9 +96,9 @@ test('regions', () => {
 test('names', () => {
   assert.equal(toSlug('  My App! 2 '), 'my-app-2');
   assert.equal(toSlug('Éclair'), 'eclair');
-  assert.equal(toSlug('123 go'), 'go');
+  assert.equal(toSlug('3D Viewer'), 'app-3d-viewer');
   assert.equal(toTitle('my-cool_app'), 'My Cool App');
-  assert.equal(checkName('日本'), 'Use at least one letter');
+  assert.ok(checkName('日本'));
   assert.ok(checkName('a/b'));
   assert.equal(checkName('Notes'), undefined);
   assert.ok(checkId('app'));
@@ -104,10 +114,11 @@ test('a folder with only a git repository counts as empty', () => {
   assert.ok(isEmpty(root));
   writeFileSync(path.join(root, 'notes.txt'), '');
   assert.ok(!isEmpty(root));
+  assert.ok(!isEmpty(path.join(root, 'notes.txt')), 'a file is in the way');
 });
 
 test('the command creates a project without asking when there is no terminal', () => {
-  const run = (...args: string[]) => spawnSync('node', [path.join(packageRoot, 'dist/index.js'), ...args], { cwd: directory, encoding: 'utf8' });
+  const run = (...args: string[]) => spawnSync('node', [path.join(packageRoot, 'bin.js'), ...args], { cwd: directory, encoding: 'utf8' });
 
   const { status, stdout } = run('from-cli', '--blank', '--no-updater', '--no-install', '--no-git');
   assert.equal(status, 0, stdout);
@@ -118,6 +129,12 @@ test('the command creates a project without asking when there is no terminal', (
   assert.equal(run('with-git', '--no-install').status, 0);
   const branch = read(directory, 'with-git', '.git/HEAD').trim().replace('ref: refs/heads/', '');
   assert.ok(read(directory, 'with-git', '.github/workflows/ci.yml').includes(`branches: [${branch}]`), 'CI runs on the branch that git starts with');
+
+  // pnpm hands on the `--` that npm takes out.
+  const quoted = run('3d viewer', '--', '--blank', '--no-install', '--no-git');
+  assert.match(quoted.stdout, /cd "3d viewer"/);
+  assert.match(read(directory, '3d viewer', 'app.config.ts'), /name: '3d Viewer',/);
+  assert.ok(!existsSync(path.join(directory, '3d viewer', 'electron/features/notes')));
 
   const again = run('from-cli', '--no-install');
   assert.equal(again.status, 1);

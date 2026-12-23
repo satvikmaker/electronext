@@ -1,15 +1,18 @@
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { setImmediate as nextTurn } from 'node:timers/promises';
 import { app, dialog, globalShortcut, type BrowserWindow } from 'electron';
-import type { ImportProgress } from '../../../shared/contract.ts';
+import type { ImportProgress, NewNote } from '../../../shared/contract.ts';
 import { noteExtensions } from '../../../shared/notes.ts';
 import { assertChosen } from '../../core/chosen-files.ts';
 import { runCommand } from '../../core/commands.ts';
 import { openDatabase } from '../../core/database.ts';
+import { t } from '../../core/i18n.ts';
 import { broadcast, implement, sendTo } from '../../core/ipc.ts';
 import log from '../../core/log.ts';
 import { getWindow, openWindow } from '../../core/windows.ts';
 import { runWorker } from '../../core/workers.ts';
+import { toFile, toFileName } from './files.ts';
 import { createNotesRepository } from './repository.ts';
 
 const quickCaptureShortcut = 'CommandOrControl+Shift+Space';
@@ -40,11 +43,11 @@ export function startNotes(): void {
     exportFile: async (id, { window }) => {
       const note = notes().get(id);
       const { canceled, filePath } = await dialog.showSaveDialog(window, {
-        defaultPath: `${note.title.replace(/[\\/:*?"<>|]/g, '-') || 'Untitled'}.md`,
+        defaultPath: `${toFileName(note.title) || t('notes.untitled')}.md`,
         filters: [{ name: 'Markdown', extensions: ['md'] }],
       });
       if (canceled) return false;
-      await writeFile(filePath, `# ${note.title}\n\n${note.body}`);
+      await writeFile(filePath, toFile(note));
       return true;
     },
 
@@ -55,9 +58,10 @@ export function startNotes(): void {
       const report = (progress: ImportProgress | null) => sendTo(window, 'notes.onImportProgress', progress);
       try {
         const found = await runWorker('read-notes', { paths: chosen }, report);
-        if (found.tooLarge.length > 0) log.warn('Too large to import:', found.tooLarge);
-        const count = changed(notes().createMany(found.notes));
-        report({ done: count, total: count });
+        if (found.skipped.length > 0) log.warn('Not imported:', found.skipped);
+        const count = found.notes.length;
+        await store(found.notes);
+        report({ done: count, total: count, skipped: found.skipped.length });
         return count;
       } catch (error) {
         report(null);
@@ -74,10 +78,24 @@ export function startNotes(): void {
 
 /** Open a Markdown file from the OS as a new note. */
 export async function openNoteFile(file: string): Promise<void> {
-  const { notes: [note] } = await runWorker('read-notes', { paths: [path.resolve(file)] }, () => {});
-  if (!note) throw new Error('It is too large, or it is not a note');
+  const { notes: [note], skipped: [problem] } = await runWorker('read-notes', { paths: [file] }, () => {});
+  if (problem) throw new Error(problem.reason === 'too large' ? t('notes.tooLarge') : problem.reason);
+  if (!note) throw new Error(t('notes.notANote'));
   const { id } = changed(notes().create(note));
   runCommand({ type: 'open-note', id });
+}
+
+/** In small parts, because windows do not respond while the main process writes. */
+async function store(found: NewNote[]): Promise<void> {
+  const size = 100;
+  try {
+    for (let start = 0; start < found.length; start += size) {
+      notes().createMany(found.slice(start, start + size));
+      await nextTurn();
+    }
+  } finally {
+    changed(undefined);
+  }
 }
 
 /** Tell every window that the notes changed, and pass the result on. */
@@ -96,7 +114,7 @@ async function chooseNotes(window: BrowserWindow): Promise<string[]> {
   const { filePaths } = await dialog.showOpenDialog(window, {
     // Only macOS can offer files and folders in one dialog.
     properties: ['openFile', 'multiSelections', ...(process.platform === 'darwin' ? ['openDirectory' as const] : [])],
-    filters: [{ name: 'Notes', extensions: noteExtensions }],
+    filters: [{ name: t('notes.list'), extensions: noteExtensions }],
   });
   return filePaths;
 }

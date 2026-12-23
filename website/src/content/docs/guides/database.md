@@ -5,6 +5,8 @@ description: SQLite in the main process, with migrations, full-text search and n
 
 The example stores its notes in SQLite through [better-sqlite3](https://github.com/WiseLibs/better-sqlite3). The database is a file in the user data folder, and only the main process can open it.
 
+A project made with `--blank` does not have these files. Copy `electron/core/database.ts`, `electron/migrations/` and the lines about `better-sqlite3` from [the repository](https://github.com/satvikmaker/electronext).
+
 ## Queries live in one file
 
 [`repository.ts`](https://github.com/satvikmaker/electronext/blob/main/electron/features/notes/repository.ts) contains all the SQL for notes. The rest of the app sees functions such as `list`, `get` and `update`, so the page never sends SQL.
@@ -27,9 +29,13 @@ When the app starts, it runs the files that this database has not seen, in order
 
 Never edit a migration that has been released. People who already ran it will not run it again.
 
+If someone installs an older version of the app again, it refuses to open the database, because it does not know what the newer one changed.
+
 ## Search
 
 The example uses FTS5, SQLite's full-text index. Triggers in the first migration keep it in step with the table. What people type is quoted before it reaches SQLite, because an unquoted `"`, `-` or `NOT` is query syntax and would be an error.
+
+The index looks for the beginnings of words. Chinese, Japanese and Thai have no spaces between words, so for text in those scripts the search reads through the notes instead.
 
 ## Use another database
 

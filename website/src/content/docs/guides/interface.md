@@ -20,22 +20,24 @@ If you change `--page` or `--ink`, change them in `colors()` in `electron/core/w
 
 ## Languages
 
-Messages are in `renderer/lib/messages/`, one file per language:
+Messages are in `shared/messages/`, one file per language. The page reads them with `useTranslate`:
 
 ```tsx
 const t = useTranslate();
 t('notes.words', { count: 87 });   // Words: 87
 ```
 
+Menus, dialogs and other text of the main process come from the same files, through `t` from `electron/core/i18n.ts`. The application menu is built again when the language changes.
+
 To add French:
 
 1. Add `'fr'` to `locales` in `shared/settings.ts`.
 2. Copy `en.ts` to `fr.ts` and translate it.
-3. Add it to `messages` and `localeNames` in `renderer/lib/i18n.ts`.
+3. Add it to `messages` in `shared/messages/index.ts` and to `localeNames` in `renderer/lib/i18n.ts`.
 
 The compiler reports a message that is missing in any language. The list in `shared/settings.ts` also decides which of Chromium's translations are packaged; the others are left out, which makes the app smaller.
 
-The application menu and native dialogs are in English. Electron has no translations for its standard menu items, so a translated menu needs a label for each one in `electron/core/menu.ts`.
+On Windows and Linux, the spelling checker uses the dictionary of the system's language, and that of the app's language if it is another one. On macOS, the system decides.
 
 ## Components
 

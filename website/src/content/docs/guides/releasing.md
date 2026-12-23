@@ -16,15 +16,26 @@ npm version minor
 git push --follow-tags
 ```
 
-The tag starts `.github/workflows/release.yml`. It builds on three systems and attaches the results to a **draft** release on GitHub:
+`npm version` changes the version in `package.json` and makes a tag for it. The tag starts `.github/workflows/release.yml`, which stops if the two are different. It builds on three systems and attaches the results to a **draft** release on GitHub:
 
 | System | Files |
 | --- | --- |
-| macOS, Apple silicon | `.dmg` to install, `.zip` for updates |
-| Windows | `.exe` installer |
-| Linux | `.AppImage` and `.deb` |
+| macOS, one each for Apple silicon (`arm64`) and Intel (`x64`) | `.dmg` to install, `.zip` for updates |
+| Windows, x64 | `.exe` installer |
+| Linux, x64 | `.AppImage` and `.deb` |
 
+For Windows or Linux on ARM, give the target in `electron-builder.ts` more architectures, as `mac` has: `{ target: 'nsis', arch: ['x64', 'arm64'] }`.
 Download and try them, write the release notes, and publish the draft. Nothing reaches your users before that.
+
+### Try a version with a few people first
+
+A version such as `1.2.0-beta.1` is a prerelease:
+
+```bash
+npm version preminor --preid beta
+```
+
+The workflow marks its release as a pre-release on GitHub. Only people who already run a prerelease get it as an update, everyone else stays on the latest normal version. Leave that mark on when you publish the draft.
 
 ## Updates
 
@@ -64,9 +75,9 @@ Certificates for Windows are now issued on hardware, so they cannot be stored as
 npm run dist
 ```
 
-This makes the installers for the system you are on. Build each system on that system: signing for macOS only works on a Mac.
+This makes the installers for the system you are on, and on a Mac for both kinds of Mac. Build each system on that system: signing for macOS only works on a Mac.
 
 ## If something goes wrong
 
 - **The app starts in development but not when packaged.** Run `npm run pack` and start it from `release/` in a terminal, so that you see its output. The usual cause is a file that `files` in `electron-builder.ts` does not include.
-- **A user reports a problem.** Ask for the log. It is in `~/Library/Logs/<name>/` on macOS, `%APPDATA%\<name>\logs\` on Windows and `~/.config/<name>/logs/` on Linux. Errors of the page are in it too.
+- **A user reports a problem.** Ask for the log. It is in `~/Library/Logs/<name>/` on macOS, `%APPDATA%\<name>\logs\` on Windows and `~/.config/<name>/logs/` on Linux. Errors of the page are in it too. In development, the log is in the [data folder](/electronext/reference/commands/#where-development-keeps-its-data).

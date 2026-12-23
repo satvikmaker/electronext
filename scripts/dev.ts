@@ -1,4 +1,5 @@
 import { spawn, type ChildProcess } from 'node:child_process';
+import { once } from 'node:events';
 import { createServer } from 'node:net';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -31,8 +32,8 @@ const watcher = await context({
   plugins: [
     {
       name: 'restart-electron',
-      setup: (build) => build.onEnd(({ errors }) => {
-        if (errors.length === 0) restartElectron();
+      setup: (build) => build.onEnd(async ({ errors }) => {
+        if (errors.length === 0) await restartElectron();
       }),
     },
   ],
@@ -42,9 +43,16 @@ await watcher.watch();
 process.on('SIGINT', () => stop(0));
 process.on('SIGTERM', () => stop(0));
 
-function restartElectron(): void {
-  electron?.removeAllListeners('exit');
-  electron?.kill();
+async function restartElectron(): Promise<void> {
+  if (electron?.exitCode === null && electron.signalCode === null) {
+    // Only one copy of the app can run, so a new one would close at once if this one were still there.
+    const previous = electron.removeAllListeners('exit');
+    const exited = once(previous, 'exit');
+    previous.kill();
+    const force = setTimeout(() => previous.kill('SIGKILL'), 3_000);
+    await exited;
+    clearTimeout(force);
+  }
   // Outside Electron, the package exports the path of its executable.
   const executable: string = require('electron');
   electron = spawn(executable, ['.'], {
@@ -52,8 +60,11 @@ function restartElectron(): void {
     stdio: 'inherit',
     env: { ...process.env, ELECTRON_RENDERER_URL: url },
   });
-  // Quitting the app ends the session.
-  electron.on('exit', (code) => stop(code ?? 0));
+  // Quitting the app ends the session. If it failed, the next change starts it again.
+  electron.on('exit', (code) => {
+    if (code === 0) stop(0);
+    else console.log(`Electron stopped with code ${code}. Change a file of the main process to start it again.`);
+  });
 }
 
 function stop(code: number): void {

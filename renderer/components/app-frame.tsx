@@ -57,9 +57,9 @@ function MainProcessCommands() {
   const run = useEffectEvent(useRunCommand());
 
   useEffect(() => {
-    const unsubscribe = api.app.onCommand(run);
-    void api.app.ready().then((command) => command && run(command));
-    return unsubscribe;
+    const fetchCommands = () => void api.app.ready().then((commands) => commands.forEach(run));
+    fetchCommands();
+    return api.app.onCommand(fetchCommands);
   }, []);
 
   return null;

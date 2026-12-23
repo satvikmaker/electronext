@@ -6,7 +6,7 @@ import log from './log.ts';
 type Permission = Parameters<NonNullable<Parameters<Session['setPermissionRequestHandler']>[0]>>[1];
 
 /** Electron grants every permission unless told otherwise. Add what your app needs. */
-const allowedPermissions = new Set<Permission>(['clipboard-read', 'clipboard-sanitized-write', 'notifications', 'fullscreen']);
+const allowedPermissions = new Set<Permission>(['clipboard-sanitized-write', 'notifications', 'fullscreen']);
 
 /** Schemes that may leave the app and open in the user's browser or mail client. */
 const externalSchemes = new Set(['https:', 'mailto:']);

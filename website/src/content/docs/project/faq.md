@@ -21,7 +21,7 @@ The template is only tested with npm. If you switch, change `packageManager` and
 
 ## Can I use a component library such as shadcn/ui or MUI?
 
-Yes, it is a normal React app. A library that adds `<style>` elements while the app runs, such as Emotion, may be stopped by the Content Security Policy. If its styles are missing in a build, add `'unsafe-inline'` to `style-src` in `electron/core/protocol.ts`.
+Yes, it is a normal React app. A library that adds `<style>` elements while the app runs, such as Emotion, may be stopped by the Content Security Policy. If its styles are missing in a build, add `'unsafe-inline'` to `style-src` in `electron/core/protocol.ts`. The test `scripts and styles that were not part of the page do not run` then has to allow styles too, so change it on purpose.
 
 ## Why is the app over 100 MB?
 
@@ -37,4 +37,4 @@ Yes, once its address is in the Content Security Policy: see [Talking to a serve
 
 ## Does it work offline?
 
-Yes. Nothing is loaded from the network unless your code does it.
+Yes. The app looks for updates in the background and carries on without them. On Windows and Linux, Chromium may download a dictionary for the spelling checker once. Without it, words are not checked.

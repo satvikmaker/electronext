@@ -18,8 +18,8 @@ Create a desktop app with Electron and Next.js.
 
 Options
   --name <name>        Name of the app                       (default: from the folder)
-  --id <id>            Bundle id                             (default: com.example.<folder>)
-  --repo <owner/name>  GitHub repository for the releases    (default: your-name/<folder>)
+  --id <id>            Bundle id                             (default: com.example.<name>)
+  --repo <owner/name>  GitHub repository for the releases    (default: your-name/<name>)
   --blank              Start without the notes example
   --no-updater         Leave out auto-updates
   --no-storybook       Leave out Storybook
@@ -45,6 +45,8 @@ if (options.help) {
 function readArguments() {
   try {
     return parseArgs({
+      // npm drops the `--` before the options. pnpm hands it on, and everything after it would be a name.
+      args: process.argv.slice(2).filter((argument) => argument !== '--'),
       allowPositionals: true,
       allowNegative: true,
       options: {
@@ -81,12 +83,12 @@ async function main(): Promise<void> {
 
   // The repository comes first: installing registers the pre-commit hook in it.
   const wantsGit = options.git !== false && !(await run('git', ['rev-parse', '--is-inside-work-tree'], directory)).ok;
-  const hasGit = wantsGit && (await run('git', ['init', '--initial-branch=main'], directory)).ok;
+  const hasGit = wantsGit && (await startRepository(directory));
   const isInstalled = wantsInstall && (await installDependencies(directory));
   if (hasGit) await commit(directory);
 
   const folder = path.relative(process.cwd(), directory);
-  const steps = [folder && `cd ${folder}`, !isInstalled && 'npm install', 'npm run dev'].filter(Boolean);
+  const steps = [folder && `cd ${/[^\w./\\-]/.test(folder) ? `"${folder}"` : folder}`, !isInstalled && 'npm install', 'npm run dev'].filter(Boolean);
   note(steps.join('\n'), 'Next', { format: (line) => styleText('cyan', line) });
   outro(`Guides: ${styleText('underline', 'https://satvikmaker.github.io/electronext/')}`);
 }
@@ -99,12 +101,12 @@ async function describeProject(ask: boolean): Promise<Project> {
       ? await answer(text({ message: 'Where should the app go?', placeholder: './my-app', defaultValue: 'my-app' }))
       : 'my-app');
   const directory = path.resolve(target);
-  if (!isEmpty(directory)) stop(`${display(directory)} is not empty`);
+  if (!isEmpty(directory)) stop(`${display(directory)} exists and is not empty`);
 
-  const base = path.basename(directory);
+  const title = toTitle(path.basename(directory));
   const name = await value({
     given: options.name,
-    fallback: toTitle(toSlug(base)) || 'My App',
+    fallback: checkName(title) ? 'My App' : title,
     message: 'What is it called?',
     check: checkName,
     ask,
@@ -191,6 +193,18 @@ async function installDependencies(directory: string): Promise<boolean> {
   const electron = await run('npx', ['install-electron'], directory);
   progress.stop('Installed the dependencies');
   if (!electron.ok) log.warn(`Could not download Electron, which will be tried again when it starts:\n${electron.output}`);
+  return true;
+}
+
+/** `git init --initial-branch` does the same, but only since Git 2.28. */
+async function startRepository(directory: string): Promise<boolean> {
+  for (const args of [['init'], ['symbolic-ref', 'HEAD', 'refs/heads/main']]) {
+    const { ok, output } = await run('git', args, directory);
+    if (!ok) {
+      log.warn(`Could not create a git repository:\n${output}`);
+      return false;
+    }
+  }
   return true;
 }
 

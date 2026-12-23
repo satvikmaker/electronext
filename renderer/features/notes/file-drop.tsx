@@ -10,17 +10,20 @@ export function FileDrop({ children }: { children: ReactNode }) {
   const t = useTranslate();
   const [dragging, setDragging] = useState(false);
   const [progress, setProgress] = useState<ImportProgress | null>(null);
+  const skipped = progress?.skipped ?? 0;
   const finished = progress !== null && progress.done === progress.total;
 
   useEffect(() => api.notes.onImportProgress(setProgress), []);
 
   useEffect(() => {
     if (!finished) return;
-    const timer = setTimeout(() => setProgress(null), 2_500);
+    const timer = setTimeout(() => setProgress(null), skipped ? 10_000 : 2_500);
     return () => clearTimeout(timer);
-  }, [finished]);
+  }, [finished, skipped]);
 
   function onDrop(event: DragEvent) {
+    // Text that is dragged into the editor is not ours to take.
+    if (!event.dataTransfer.types.includes('Files')) return;
     event.preventDefault();
     setDragging(false);
     const paths = Array.from(event.dataTransfer.files, (file) => bridge().pathForFile(file)).filter(Boolean);
@@ -48,10 +51,11 @@ export function FileDrop({ children }: { children: ReactNode }) {
         </div>
       )}
       {progress && (
-        <p role="status" className="absolute right-4 bottom-10 rounded-md border border-line bg-raised px-3 py-2 font-medium shadow-lg">
+        <p role="status" className="absolute right-4 bottom-10 max-w-72 rounded-md border border-line bg-raised px-3 py-2 font-medium shadow-lg">
           {finished
             ? t('notes.imported', { count: progress.total })
             : t('notes.importing', { done: progress.done, total: progress.total })}
+          {skipped > 0 && <span className="block text-danger">{t('notes.skipped', { count: skipped })}</span>}
         </p>
       )}
     </div>
