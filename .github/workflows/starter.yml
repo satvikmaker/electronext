@@ -76,7 +76,8 @@ jobs:
         with:
           name: package
       - run: npx --yes ./create-electronext-*.tgz "my app" --yes ${{ matrix.options }}
-      - run: npm run pack
+      # With the installers, because some of what they need comes from package.json.
+      - run: npm run dist -- --publish never
         working-directory: my app
       - run: ${{ runner.os == 'Linux' && 'xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" ' || '' }}npm run test:e2e
         working-directory: my app

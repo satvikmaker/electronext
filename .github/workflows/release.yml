@@ -1,7 +1,10 @@
 name: Release
 
 # Push a tag such as v1.2.3 to build the installers and attach them to a draft
-# release on GitHub. Publishing the draft is what makes installed apps update.
+# release on GitHub. `npm version` makes the tag, and puts its version in package.json.
+# #region updater
+# Publishing the draft is what makes installed apps update.
+# #endregion
 on:
   push:
     tags: ['v*']
@@ -10,7 +13,27 @@ permissions:
   contents: write
 
 jobs:
+  # First, because the builds below would each create a draft of their own.
+  draft:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # The installers take their version from package.json, and the name of their release from that.
+      - run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, but package.json says $version. Use npm version, which changes both."
+            exit 1
+          fi
+          # A version such as 1.2.0-beta.1 is only for people who already have a prerelease.
+          case "$version" in *-*) prerelease=true ;; *) prerelease=false ;; esac
+          gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" --draft --prerelease=$prerelease --verify-tag --title "$version" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+
   installers:
+    needs: draft
     strategy:
       fail-fast: false
       matrix:
@@ -27,10 +50,10 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          # Optional. Without them the installers are unsigned. Windows would use
-          # the certificate from Apple if it found one, so it only gets its own.
-          CSC_LINK: ${{ runner.os == 'macOS' && secrets.MAC_CSC_LINK || secrets.WIN_CSC_LINK }}
-          CSC_KEY_PASSWORD: ${{ runner.os == 'macOS' && secrets.MAC_CSC_KEY_PASSWORD || secrets.WIN_CSC_KEY_PASSWORD }}
+          # Optional. Without them the installers are unsigned. Each system would use
+          # the certificate of the other one if it found it, so it only gets its own.
+          CSC_LINK: ${{ secrets[runner.os == 'macOS' && 'MAC_CSC_LINK' || 'WIN_CSC_LINK'] }}
+          CSC_KEY_PASSWORD: ${{ secrets[runner.os == 'macOS' && 'MAC_CSC_KEY_PASSWORD' || 'WIN_CSC_KEY_PASSWORD'] }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}

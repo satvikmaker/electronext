@@ -56,7 +56,7 @@ jobs:
         run: |
           npm ci
           npm run build
-          node dist/index.js ../../../blank --yes --blank --no-updater --no-storybook --no-git
+          node bin.js ../../../blank --yes --blank --no-updater --no-storybook --no-git
           cd ../../../blank
           npm run build
           npx electron-builder ${{ matrix.target }} --publish never

@@ -22,7 +22,7 @@ body:
     id: system
     attributes:
       label: System
-      placeholder: Windows 11, Node.js 24.24.0, ElectroNext 2.0.1
+      placeholder: Windows 11, Node.js 24.24.0, ElectroNext 2.1.0
     validations:
       required: true
   - type: textarea
