@@ -19,7 +19,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
-      - run: npm run dist -- --publish always
+      # A secret that does not exist arrives as an empty CSC_LINK, and electron-builder
+      # would look for a certificate there. Unsigned installers need it to be gone.
+      - run: |
+          [ -n "$CSC_LINK" ] || unset CSC_LINK
+          npm run dist -- --publish always
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           # Optional. Without them the installers are unsigned. Windows would use
