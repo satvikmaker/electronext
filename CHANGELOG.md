@@ -1,3 +1,14 @@
+## 2.0.1
+
+*December 2026*
+
+Two fixes for Mac apps that are built without a certificate from Apple. A project made with 2.0.0 needs both, and they are short to copy.
+
+- **The packaged app starts on Apple silicon.** macOS closed it at once, because setting the Electron fuses had broken its signature. Add `resetAdHocDarwinSignature: true` to `electronFuses` in `electron-builder.ts`.
+- **The release workflow builds the Mac installers.** It stopped with “not a file” when the repository had no certificate. Take over [`release.yml`](https://github.com/satvikmaker/electronext/blob/main/.github/workflows/release.yml).
+
+The tests now check the signature of the packaged app, and the test of the search no longer fails on a slow Mac.
+
 ## 2.0.0
 
 *December 2026*

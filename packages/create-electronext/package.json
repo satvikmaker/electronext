@@ -1,6 +1,6 @@
 {
   "name": "create-electronext",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Create a desktop app with Electron and Next.js: typed, validated IPC, a sandboxed renderer, SQLite, auto-updates and installers.",
   "keywords": [
     "electron",
