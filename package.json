@@ -1,6 +1,6 @@
 {
   "name": "electronext",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "private": true,
   "description": "The Electron and Next.js starter with typed, validated IPC and a sandboxed renderer.",
   "license": "MIT",

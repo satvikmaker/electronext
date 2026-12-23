@@ -48,7 +48,7 @@ The preload is the only code that can see both sides, so a careless line in it g
 2. The settings are read and applied to `nativeTheme`. The window opens in its final colour, so it does not flash white in dark mode.
 3. The page loads in its own process while the main process builds the menu and registers the calls. What the page does not need yet has to wait, because the main process also serves its files: the database opens with the first call that uses it, and the updater loads after the page.
 4. The preload fetches the settings before the page runs, so the page starts with the right language and theme.
-5. The exported pages are in the default language. In any other, the window stays hidden until the page has translated itself and calls `api.app.ready()`, so that nobody sees the text change.
+5. The exported pages are in the default language. In any other, the window stays hidden until the page has translated itself and calls `api.app.ready()`, so that nobody sees the text change. The answer to that call is the list of commands that were waiting, such as a link that started the app.
 
 ## The build
 

@@ -24,4 +24,4 @@ Add `output: 'export'` to the site's `next.config` and run `next build`. The bui
 
 ## Share code with the site
 
-If the site and the app live in one repository, move the shared components to a package and list it in `transpilePackages` in both `next.config` files. Anything that calls `api` should stay in the app: give shared components props, and load the data around them.
+If the site and the app live in one repository, move the shared components to a package and list it in `transpilePackages` in both `next.config` files. Install from the root of the workspace, so that the package is inside the folder that Next.js looks in. Anything that calls `api` should stay in the app: give shared components props, and load the data around them.

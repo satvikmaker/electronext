@@ -16,7 +16,7 @@ case 'invite':
 
 Any website can open such a link, so treat it like input from a stranger: parse it strictly, and never let it change something without asking.
 
-Test one while the app is running:
+Test one in the installed app:
 
 ```bash
 open "electronext://settings"        # macOS
@@ -24,7 +24,11 @@ xdg-open "electronext://settings"    # Linux
 start electronext://settings         # Windows
 ```
 
-On macOS and Linux, links only reach a packaged app, because the system reads the scheme from what was installed.
+In development the app does not register the scheme, because it would take the links away from the installed app. Pass the link as an argument instead. This works after `npm run build`, and also while `npm run dev` is running, which then receives it:
+
+```bash
+npx electron . "electronext://settings"
+```
 
 ## Files opened from the system
 
@@ -36,6 +40,8 @@ The page receives a `File` without a path. The preload can find the path, becaus
 
 ```tsx
 function onDrop(event: DragEvent) {
+  // Otherwise text can no longer be dragged into an input.
+  if (!event.dataTransfer.types.includes('Files')) return;
   event.preventDefault();
   const paths = Array.from(event.dataTransfer.files, (file) => bridge().pathForFile(file));
   void api.notes.import({ paths });
@@ -59,8 +65,8 @@ Without that check, a script in the page could name any file on the disk and rea
 
 | Where it works | How |
 | --- | --- |
-| In one page | `useShortcut('f', () => …)`: Cmd+F on macOS, Ctrl+F elsewhere |
+| In one page | `useShortcut('f', () => …)`: Cmd+F on macOS, Ctrl+F elsewhere, on every keyboard layout |
 | In the whole app | `accelerator` on a menu item |
 | In any app | `globalShortcut.register`, as `electron/features/notes/index.ts` does for quick capture |
 
-A global shortcut can already belong to another app. `register` returns `false` then, so check it and tell the user.
+A global shortcut can already belong to another app. `register` returns `false` then, so offer another way as well. Quick capture is also in the command palette.

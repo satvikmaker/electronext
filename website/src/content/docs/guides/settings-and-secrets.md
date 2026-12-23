@@ -32,6 +32,8 @@ Read it with `useSettings()` and change it with `api.settings.update({ fontSize:
 
 ### What is taken care of
 
+- Code in the main process can react to a change with `onSettingsChanged`.
+- “Open at login” follows the system. If someone switches it off there, the app does not switch it on again.
 - The settings are in the page before it first renders, so nothing jumps from the default to the saved value.
 - The file is written to a temporary name and renamed, so a crash cannot leave half of it.
 - A setting that is no longer valid goes back to its default, and the others are kept. A file that cannot be read at all is set aside as `settings.json.corrupt`.

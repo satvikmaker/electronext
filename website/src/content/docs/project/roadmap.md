@@ -7,8 +7,7 @@ These are intentions and not promises. If one matters to you, say so in an [issu
 
 ## Likely
 
-- **Translated menus.** The interface can be translated today, and the application menu cannot.
-- **More than one waiting command.** If two links arrive before the window is ready, only the last one is followed.
+- **A test of the update itself,** from one published version to the next. Today the tests stop at the packaged app.
 - **A guide to the app stores,** for the Mac App Store and the Microsoft Store.
 
 ## Perhaps

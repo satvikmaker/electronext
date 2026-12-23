@@ -8,6 +8,7 @@ app.config.ts            name, id, link scheme, repository
 shared/
   contract.ts            every call and event
   settings.ts            settings, their defaults, languages
+  messages/              every text of the interface, one file per language
   ipc.ts                 the types behind the contract
 electron/
   main.ts                startup, links and files from the system
@@ -20,7 +21,7 @@ renderer/
   app/                   pages (Next.js App Router)
   features/              your interface code
   components/            shared components
-  lib/                   api client, hooks, messages
+  lib/                   api client, hooks
 tests/
   unit/                  logic, without Electron
   e2e/                   the real app

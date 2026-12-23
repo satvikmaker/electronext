@@ -1,13 +1,43 @@
-## 2.0.1
+## 2.1.0
 
 *December 2026*
 
-Two fixes for Mac apps that are built without a certificate from Apple. A project made with 2.0.0 needs both, and they are short to copy.
+A review of the whole template and of the command that copies it. Nothing in the structure changed, so a project made with 2.0 can take over single files. The ones that matter most are listed first.
 
-- **The packaged app starts on Apple silicon.** macOS closed it at once, because setting the Electron fuses had broken its signature. Add `resetAdHocDarwinSignature: true` to `electronFuses` in `electron-builder.ts`.
-- **The release workflow builds the Mac installers.** It stopped with “not a file” when the repository had no certificate. Take over [`release.yml`](https://github.com/satvikmaker/electronext/blob/main/.github/workflows/release.yml).
+### Worth copying into a 2.0 project
 
-The tests now check the signature of the packaged app, and the test of the search no longer fails on a slow Mac.
+- **The app starts on Apple silicon without a certificate.** macOS closed it at once, because setting the Electron fuses had broken its signature. Add `resetAdHocDarwinSignature: true` to `electronFuses` in `electron-builder.ts`.
+- **`npm run dist` works on Linux.** It stopped with “Please specify project homepage”. Add `extraMetadata: { homepage: '…' }` in `electron-builder.ts`.
+- **The release workflow** builds the Mac installers when there is no certificate, makes one draft instead of sometimes two, and stops when the tag and `package.json` name different versions. Take over [`release.yml`](https://github.com/satvikmaker/electronext/blob/main/.github/workflows/release.yml).
+- **Development has a data folder of its own,** with `-dev` after the name of the app. Before, `npm run dev` opened the data of the installed app. Your development data from 2.0 is still in the folder without `-dev`.
+
+### New
+
+- **Installers for Intel Macs,** next to those for Apple silicon.
+- **Menus and dialogs are translated,** and change with the language while the app runs. All texts are now in `shared/messages/`.
+- **Prereleases.** A version such as `1.2.0-beta.1` only reaches people who already run a prerelease.
+- **`api.app.confirm`** asks a question in a native dialog, with translated buttons.
+- **Quick capture** keeps what was not saved, opens over full-screen apps on macOS without switching to the main window, and is in the command palette too, for when another app owns its shortcut.
+- **Searching finds words inside Chinese, Japanese and Thai text,** which has no spaces to split it at.
+- **`create-electronext`** makes projects that can also be built and packaged inside an npm workspace, and accepts options from pnpm.
+
+### Fixed
+
+- Commands are no longer lost. Two links that arrived before the window was ready became one, and a command could disappear while the page loaded again.
+- The import continues when one file cannot be read, skips hidden folders and says how many files it left out. A large import no longer stops the windows from responding while it is stored.
+- A window that waits for its translation no longer appears early when it was closed maximized.
+- Shortcuts work with Caps Lock and on keyboards without Latin letters, and no longer react to AltGr. Enter while choosing a Japanese or Chinese word no longer triggers what is selected.
+- Notes can be deleted with the keyboard, and the list tells screen readers which one is selected.
+- Audio and video from the app's own files can be played from any position.
+- An app that is older than its database refuses to open it instead of failing later.
+- “Open at login” follows the system, so switching it off there stays off.
+- `npm run dev` waits for the old app to close before it starts the new one, and goes on when the app crashes. It no longer registers the link scheme, which took links away from the installed app.
+- Names with `$` and folders with spaces or a leading digit work in `create-electronext`, and an old Node.js or a file in the way gets a clear message.
+- A project without the notes example, the updater or Storybook no longer mentions them.
+
+### Security
+
+- Reading the clipboard is no longer allowed without asking. Writing still is. If your page reads it, add `clipboard-read` to `allowedPermissions` in `electron/core/security.ts`.
 
 ## 2.0.0
 

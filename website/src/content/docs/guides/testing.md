@@ -46,7 +46,7 @@ test('search narrows the list', async ({ page }) => {
 
 ### Native dialogs and menus
 
-Playwright cannot click a native dialog. Replace it in the main process instead:
+Playwright cannot click a native dialog, and `api.app.confirm` opens one too. Replace it in the main process instead:
 
 ```ts
 await app.evaluate(({ dialog }, file) => {
