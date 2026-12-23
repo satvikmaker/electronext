@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
@@ -72,6 +72,13 @@ test('the packaged app starts, stores data and is sandboxed', async () => {
     const info = await page.evaluate(() => window.bridge?.invoke('app.info', undefined));
     expect(info).toMatchObject({ ok: true, data: { name: appConfig.name } });
   });
+});
+
+test('the signature matches the app', () => {
+  test.skip(process.platform !== 'darwin', 'Only macOS refuses to start an app over this');
+  // GitHub's Macs start it anyway, so that the app opens there proves nothing.
+  const { status, stderr } = spawnSync('codesign', ['--verify', '--deep', '--strict', path.resolve(executable, '../../..')], { encoding: 'utf8' });
+  expect(status, stderr).toBe(0);
 });
 
 test('the executable cannot be used as Node.js', async () => {

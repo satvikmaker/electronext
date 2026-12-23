@@ -20,7 +20,7 @@ The tag starts `.github/workflows/release.yml`. It builds on three systems and a
 
 | System | Files |
 | --- | --- |
-| macOS | `.dmg` to install, `.zip` for updates |
+| macOS, Apple silicon | `.dmg` to install, `.zip` for updates |
 | Windows | `.exe` installer |
 | Linux | `.AppImage` and `.deb` |
 
