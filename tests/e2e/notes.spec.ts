@@ -50,7 +50,8 @@ test('search narrows the list', async ({ page }) => {
   await write(page, 'Bread', 'Flour, water, salt');
   await write(page, 'Bicycle', 'Tyres and chain');
   await page.getByPlaceholder('Search').fill('wat');
-  await expect(list(page).getByRole('option')).toHaveText(/Bread/);
+  // With an array it waits until the list has exactly these. Without, two notes are an error at once.
+  await expect(list(page).getByRole('option')).toHaveText([/Bread/]);
   await page.getByPlaceholder('Search').fill('nothing like this');
   await expect(page.getByText('No notes match')).toBeVisible();
 });
