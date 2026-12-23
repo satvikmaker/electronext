@@ -60,7 +60,7 @@ jobs:
         working-directory: my-app
 
   # The full build, packaging and e2e tests on every system.
-  app:
+  new-app:
     needs: pack
     strategy:
       fail-fast: false
