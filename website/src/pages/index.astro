@@ -1,0 +1,714 @@
+---
+import '@fontsource-variable/instrument-sans';
+import '@fontsource-variable/geist-mono';
+import '~/styles/theme.css';
+import { Code } from 'astro:components';
+import Command from '~/components/Command.astro';
+import Shot from '~/components/Shot.astro';
+import { benchmarks, measuredOn } from '~/data/benchmarks';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const site = new URL(`${base}/`, Astro.site);
+const repository = 'https://github.com/satvikmaker/electronext';
+const description =
+  'A desktop app that already works, made with Next.js and Electron. Typed and validated calls, a sandboxed page, windows, settings, SQLite, updates, installers and tests. All of the code is yours.';
+
+const contract = `files: {
+  saveText: call(
+    z.object({
+      name: z.string(),
+      text: z.string(),
+    }),
+  ).returns<boolean>(),
+}`;
+
+const handler = `implement('files', {
+  saveText: async ({ name, text }, { window }) => {
+    const { canceled, filePath } =
+      await dialog.showSaveDialog(window, {
+        defaultPath: name,
+      });
+    if (canceled) return false;
+    await writeFile(filePath, text);
+    return true;
+  },
+});`;
+
+const page = `const saved =
+  await api.files.saveText({
+    name: 'report.csv',
+    text,
+  });
+
+// saved is a boolean`;
+
+const steps = [
+  { file: 'shared/contract.ts', title: 'Describe it', code: contract, note: 'The one place where the two sides meet.' },
+  { file: 'electron/features/files.ts', title: 'Implement it', code: handler, note: 'Leave it out, or return the wrong type, and it does not compile.' },
+  { file: 'renderer/app/page.tsx', title: 'Call it', code: page, note: 'The input is checked again while the app runs, before your handler sees it.' },
+];
+
+const limits = [
+  ['Read a file it was not given', 'files outside the app cannot be read through app://'],
+  ['Import a file that nobody chose', 'a page can only import files that the user chose'],
+  ['Reach Node.js or Electron', 'the page has no Node.js, no Electron and a sandbox'],
+  ['Run a script that was injected', 'scripts and styles that were not part of the page do not run'],
+  ['Call something you did not offer', 'IPC rejects unknown calls and invalid input'],
+  ['Turn on the camera', 'permissions are denied unless they are on the list'],
+  ['Leave the app', 'the window cannot leave the app, and links open outside'],
+  ['Pass for one of your pages from a frame', 'IPC refuses frames that are not the app'],
+];
+
+const parts = [
+  ['Windows', 'They open where they were closed, without a white flash, and recover when a page crashes.', 'guides/windows'],
+  ['Settings', 'In every window at once, and there before the first frame.', 'guides/settings-and-secrets'],
+  ['Secrets', 'Encrypted with the system’s keychain. The page can store a token and never read it back.', 'guides/settings-and-secrets'],
+  ['SQLite', 'With migrations and full-text search. Nothing to compile when you install.', 'guides/database'],
+  ['Workers', 'Typed, with progress, so that slow work does not freeze a window.', 'guides/workers'],
+  ['Updates', 'From GitHub releases, downloaded in the background. No server.', 'guides/releasing'],
+  ['Installers', 'For macOS, Windows and Linux, from one git tag.', 'guides/releasing'],
+  ['Links and files', 'Deep links, file associations, drag and drop.', 'guides/links-files-and-shortcuts'],
+  ['Menus', 'The application menu, native context menus and a command palette.', 'guides/windows'],
+  ['Themes and languages', 'Light and dark, down to the native parts. A missing translation is a compile error.', 'guides/interface'],
+  ['Tests', 'Unit tests in a second, and tests that drive the real, packaged app on three systems.', 'guides/testing'],
+  ['Storybook', 'Your components, outside the app, in both themes.', 'guides/interface'],
+];
+
+const alternatives = [
+  ['You want a tool that is kept up to date for you', 'nextron', 'compare/nextron'],
+  ['You do not need Next.js', 'electron-vite', 'compare/electron-vite'],
+  ['You want what the Electron project itself recommends', 'Electron Forge', 'compare/electron-forge'],
+  ['The download has to be small, and you know Rust', 'Tauri', 'compare/tauri'],
+];
+
+const appNames = benchmarks[0]!.apps.map(({ name }) => name);
+const formatDate = (date: string) => new Date(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+---
+
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ElectroNext: desktop apps with Next.js and Electron</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={site.href} />
+    <link rel="icon" href={`${base}/favicon.svg`} type="image/svg+xml" />
+    <meta property="og:title" content="ElectroNext" />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={site.href} />
+    <meta property="og:image" content={new URL('og.png', site).href} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script is:inline>
+      // The documentation saves the reader's choice of theme here. Follow it, or the system.
+      (() => {
+        const chosen = localStorage.getItem('starlight-theme');
+        const system = matchMedia('(prefers-color-scheme: light)');
+        const apply = () => (document.documentElement.dataset.theme = chosen || (system.matches ? 'light' : 'dark'));
+        apply();
+        system.addEventListener('change', apply);
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="bar">
+      <a class="name" href={`${base}/`}>
+        <img src={`${base}/favicon.svg`} alt="" width="26" height="26" />
+        ElectroNext
+      </a>
+      <nav aria-label="Main">
+        <a href={`${base}/start/quick-start/`}>Docs</a>
+        <a href={`${base}/compare/overview/`}>Compare</a>
+        <a href={`${base}/project/releases/`}>Releases</a>
+        <a href={repository}>GitHub</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <h1>Build desktop apps with Next.js and Electron.</h1>
+        <p class="lead">
+          Start from an app that already works. Its page talks to the system through typed, checked calls. Windows, settings, a database, updates, installers and
+          tests are done, and all of the code is yours.
+        </p>
+        <div class="start">
+          <Command command="npm create electronext@latest" />
+          <a href={`${base}/start/quick-start/`}>Quick start</a>
+        </div>
+        <Shot name="notes" alt="The notes app that a new project contains: a list of notes on the left, and an open note about a product launch on the right." />
+        <p class="caption">What a new project looks like when you run it. Prefer to start empty? Add <code>--blank</code>.</p>
+      </section>
+
+      <section>
+        <h2>One contract, two processes</h2>
+        <p class="intro">
+          An Electron app is a web page and a Node.js program that send each other messages. That is where the two drift apart, and where a page could ask for something
+          it should not have. Here every message is described once, and everything else follows from it.
+        </p>
+        <ol class="steps">
+          {
+            steps.map(({ file, title, code, note }) => (
+              <li>
+                <h3>{title}</h3>
+                <p class="file">{file}</p>
+                <Code code={code} lang="ts" themes={{ light: 'vitesse-light', dark: 'vitesse-dark' }} defaultColor={false} />
+                <p>{note}</p>
+              </li>
+            ))
+          }
+        </ol>
+        <p>
+          <a href={`${base}/guides/calls-and-events/`}>Calls, events and errors</a>
+        </p>
+      </section>
+
+      <section class="split">
+        <div>
+          <h2>Assume a bad script gets in</h2>
+          <p>
+            It could come in a note that somebody imported, in a response you rendered, or in a package that was taken over. What matters then is what your page can
+            reach.
+          </p>
+          <p>Each of these limits has a test that attacks the real app. The tests are part of your project, so they keep watch over your changes too.</p>
+          <p>
+            <a href={`${base}/reference/security/`}>How each one works, and what is not covered</a>
+          </p>
+        </div>
+        <table class="limits">
+          <thead>
+            <tr>
+              <th scope="col">The page cannot</th>
+              <th scope="col">Test</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              limits.map(([limit, test]) => (
+                <tr>
+                  <th scope="row">{limit}</th>
+                  <td>{test}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </section>
+
+      <section>
+        <h2>The parts you would otherwise write yourself</h2>
+        <ul class="parts">
+          {
+            parts.map(([title, text, link]) => (
+              <li>
+                <h3>
+                  <a href={`${base}/${link}/`}>{title}</a>
+                </h3>
+                <p>{text}</p>
+              </li>
+            ))
+          }
+        </ul>
+        <div class="shots">
+          <figure>
+            <Shot name="palette" alt="The command palette open over the notes, listing commands and notes." sizes="(min-width: 60rem) 34rem, 100vw" />
+            <figcaption>The command palette, on Cmd+K or Ctrl+K.</figcaption>
+          </figure>
+          <figure>
+            <Shot name="settings" alt="The settings page, with theme, language, updates and an API token." sizes="(min-width: 60rem) 34rem, 100vw" />
+            <figcaption>Settings. The token goes to the system’s keychain, and no call returns it.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section>
+        <h2>Measured, with the losses left in</h2>
+        <p class="intro">
+          Packaged apps on GitHub’s runners, started {benchmarks[0]!.launches} times each. The time runs from starting the process to the first text on the screen, and the
+          table shows the median. Measured on {formatDate(measuredOn)}.
+        </p>
+        <div class="scroll">
+          <table class="numbers">
+            <thead>
+              <tr>
+                <th scope="col">First paint</th>
+                {benchmarks.map(({ system }) => <th scope="col">{system}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {
+                appNames.map((name) => (
+                  <tr class:list={{ ours: name.startsWith('ElectroNext 2') }}>
+                    <th scope="row">{name}</th>
+                    {benchmarks.map(({ apps }) => (
+                      <td>{apps.find((app) => app.name === name)?.firstPaint.median} ms</td>
+                    ))}
+                  </tr>
+                ))
+              }
+            </tbody>
+          </table>
+        </div>
+        <p>
+          <a href={`${base}/compare/benchmarks/`}>Sizes, memory, the method, and how to repeat it</a>
+        </p>
+      </section>
+
+      <section class="split">
+        <div>
+          <h2>When to use something else</h2>
+          <p>
+            ElectroNext is a starting point and not a library. There is no version to upgrade later: you own the code, and the work of keeping it. These tools make other
+            choices, and each is the right one for somebody.
+          </p>
+          <p>
+            <a href={`${base}/compare/overview/`}>All of them side by side</a>
+          </p>
+        </div>
+        <dl class="alternatives">
+          {
+            alternatives.map(([reason, name, link]) => (
+              <div>
+                <dt>{reason}</dt>
+                <dd>
+                  <a href={`${base}/${link}/`}>{name}</a>
+                </dd>
+              </div>
+            ))
+          }
+        </dl>
+      </section>
+
+      <section class="end">
+        <h2>Take the parts you need</h2>
+        <p class="intro">
+          The command asks for a name and lets you leave out the example, the updater or Storybook. What you leave out is gone: no dead code and no unused packages.
+          Every combination is created, checked and tested in CI.
+        </p>
+        <div class="start">
+          <Command command="npm create electronext@latest" />
+          <a href={`${base}/reference/create-electronext/`}>All options</a>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>
+        MIT licence. Made by <a href="https://github.com/satvikmaker">Satvik Jagannath</a>.
+      </p>
+      <nav aria-label="Footer">
+        <a href={`${base}/project/roadmap/`}>Roadmap</a>
+        <a href={`${base}/project/faq/`}>Questions</a>
+        <a href={`${base}/migrate/from-version-1/`}>From version 1</a>
+        <a href="https://www.npmjs.com/package/create-electronext">npm</a>
+      </nav>
+    </footer>
+  </body>
+</html>
+
+<style>
+  :global(html) {
+    --page: #ffffff;
+    --text: #1b1c1f;
+    --quiet: #5f6166;
+    --link: #4d6200;
+    color-scheme: light;
+    scroll-behavior: smooth;
+  }
+
+  :global(html[data-theme='dark']) {
+    --page: #111214;
+    --text: #e8e8e6;
+    --quiet: #a2a4a9;
+    --link: #c8f135;
+    color-scheme: dark;
+  }
+
+  :global(*) {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--text);
+    font: 1.0625rem/1.6 var(--sl-font);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  main,
+  .bar,
+  footer {
+    width: min(72rem, 100% - 2.5rem);
+    margin-inline: auto;
+  }
+
+  a {
+    color: var(--link);
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 1px;
+  }
+
+  a:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  :global(:focus-visible) {
+    outline: 2px solid var(--link);
+    outline-offset: 3px;
+    border-radius: 3px;
+  }
+
+  .bar,
+  footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 2rem;
+    padding-block: 1.25rem;
+  }
+
+  .name {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    color: var(--text);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    text-decoration: none;
+  }
+
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+  }
+
+  nav a,
+  footer {
+    color: var(--quiet);
+    font-size: 0.975rem;
+  }
+
+  nav a {
+    text-decoration: none;
+  }
+
+  nav a:hover {
+    color: var(--text);
+    text-decoration: underline;
+  }
+
+  section {
+    padding-block: clamp(3.5rem, 8vw, 6.5rem);
+    border-top: 1px solid var(--line);
+  }
+
+  .hero {
+    padding-top: clamp(2.5rem, 7vw, 5.5rem);
+    border: 0;
+  }
+
+  h1 {
+    margin: 0;
+    text-wrap: balance;
+    font-size: clamp(2.6rem, 6.9vw, 5.25rem);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.045em;
+  }
+
+  h2 {
+    max-width: 20ch;
+    margin: 0 0 1rem;
+    font-size: clamp(1.8rem, 3.6vw, 2.6rem);
+    font-weight: 650;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+  }
+
+  h3 {
+    margin: 0;
+    font-size: 1.0625rem;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+  }
+
+  .lead {
+    max-width: 38rem;
+    margin: 1.75rem 0 2rem;
+    color: var(--quiet);
+    font-size: clamp(1.1rem, 1.8vw, 1.3rem);
+    line-height: 1.5;
+  }
+
+  .intro {
+    max-width: 42rem;
+    margin: 0 0 2.25rem;
+    color: var(--quiet);
+  }
+
+  .start {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 1.75rem;
+  }
+
+  .hero .start {
+    margin-bottom: clamp(2.5rem, 6vw, 4.5rem);
+  }
+
+  .caption,
+  figcaption {
+    margin: 1.25rem 0 0;
+    color: var(--quiet);
+    font-size: 0.95rem;
+  }
+
+  .caption code {
+    font-family: var(--sl-font-mono);
+    font-size: 0.9em;
+  }
+
+  /* Three panels joined by a line, since each follows from the one before it. */
+  .steps {
+    display: grid;
+    grid-template-columns: minmax(0, 9fr) minmax(0, 12fr) minmax(0, 9fr);
+    grid-template-rows: auto auto 1fr auto;
+    gap: 0 1.75rem;
+    margin: 0 0 2rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .steps li {
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    position: relative;
+    padding-top: 1.75rem;
+  }
+
+  .steps li::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: var(--volt);
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 25%);
+  }
+
+  .steps li:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    top: 6px;
+    left: 21px;
+    right: calc(-1.75rem + 8px);
+    height: 1px;
+    background: var(--quiet);
+    opacity: 0.5;
+  }
+
+  .steps .file {
+    margin: 0.1rem 0 0.9rem;
+    color: var(--quiet);
+    font: 0.84rem var(--sl-font-mono);
+  }
+
+  .steps li > p:last-child {
+    margin: 0.9rem 0 0;
+    color: var(--quiet);
+    font-size: 0.975rem;
+  }
+
+  .steps :global(pre) {
+    margin: 0;
+    padding: 1.1rem 1.2rem;
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--panel);
+    font: 0.8125rem/1.65 var(--sl-font-mono);
+    tab-size: 2;
+  }
+
+  .steps :global(pre code) {
+    font: inherit;
+  }
+
+  .steps :global(pre span) {
+    color: var(--shiki-light);
+  }
+
+  :global([data-theme='dark']) .steps :global(pre span) {
+    color: var(--shiki-dark);
+  }
+
+  .split {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 2rem clamp(2rem, 6vw, 5rem);
+  }
+
+  .split p {
+    max-width: 34rem;
+    color: var(--quiet);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th {
+    font-weight: 500;
+    text-align: left;
+  }
+
+  thead th {
+    padding-bottom: 0.6rem;
+    color: var(--quiet);
+    font-size: 0.9rem;
+  }
+
+  tbody th,
+  tbody td {
+    padding: 0.75rem 1rem 0.75rem 0;
+    border-top: 1px solid var(--line);
+    vertical-align: top;
+  }
+
+  .limits td {
+    color: var(--quiet);
+    font: 0.82rem/1.55 var(--sl-font-mono);
+  }
+
+  .limits tbody th {
+    width: 46%;
+  }
+
+  .parts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+    gap: 0 2.5rem;
+    margin: 2rem 0 3.5rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .parts li {
+    padding: 1.1rem 0 1.3rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .parts a {
+    color: var(--text);
+    text-decoration-color: color-mix(in srgb, var(--text) 30%, transparent);
+  }
+
+  .parts p {
+    margin: 0.3rem 0 0;
+    color: var(--quiet);
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+
+  .shots {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+    gap: 2.5rem;
+  }
+
+  figure {
+    margin: 0;
+  }
+
+  .scroll {
+    overflow-x: auto;
+    margin-bottom: 1.5rem;
+  }
+
+  .numbers {
+    min-width: 34rem;
+  }
+
+  .numbers td,
+  .numbers thead th:not(:first-child) {
+    padding-right: 0;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .numbers .ours th {
+    font-weight: 650;
+  }
+
+  .alternatives {
+    margin: 0;
+  }
+
+  .alternatives div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.25rem 2rem;
+    padding: 0.9rem 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .alternatives dd {
+    margin: 0;
+  }
+
+  footer {
+    padding-block: 2rem 3rem;
+    border-top: 1px solid var(--line);
+  }
+
+  footer p {
+    margin: 0;
+  }
+
+  footer p a {
+    color: inherit;
+  }
+
+  @media (max-width: 58rem) {
+    .steps {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 0;
+    }
+
+    .steps li:not(:last-child)::after {
+      top: 21px;
+      right: auto;
+      left: 6px;
+      bottom: 0;
+      width: 1px;
+      height: auto;
+    }
+
+    .steps li {
+      padding: 0 0 2.25rem 1.9rem;
+    }
+
+    .steps li::before {
+      top: 0.4rem;
+    }
+
+    .split {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(html) {
+      scroll-behavior: auto;
+    }
+  }
+</style>

@@ -1,7 +1,10 @@
 {
-  "//": "Solution-style root. The renderer is not a composite project (it is noEmit and imports types from electron/), so `npm run typecheck` checks it directly rather than through a project reference.",
-  "references": [
-    { "path": "./electron" }
-  ],
-  "files": []
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2024", "DOM"],
+    "types": ["node", "next"],
+    "jsx": "react-jsx",
+    "paths": { "@/*": ["./renderer/*"] }
+  },
+  "include": ["*.ts", "scripts", "tests", ".storybook/*.ts", ".storybook/*.tsx", "renderer/bridge.d.ts"]
 }

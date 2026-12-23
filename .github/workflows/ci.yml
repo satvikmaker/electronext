@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      # #region storybook
+      - run: npm run build:storybook
+      # #endregion
+
+  app:
+    strategy:
+      # Report every platform, even when one fails.
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: npm run pack
+      # Electron needs a display, and Ubuntu has none. Without -noreset it restarts
+      # when the last app closes, and an app that starts just then cannot connect.
+      - run: ${{ runner.os == 'Linux' && 'xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" ' || '' }}npm run test:e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: test-results-${{ matrix.os }}
+          path: test-results

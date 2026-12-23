@@ -1,32 +1,8 @@
 {
+  "extends": "../tsconfig.base.json",
   "compilerOptions": {
-    "target": "ES2024",
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
-    "lib": [
-      "ES2024"
-    ],
-    "types": [
-      "node"
-    ],
-    "outDir": "../dist/electron",
-    "rootDir": ".",
-    "strict": true,
-    "esModuleInterop": true,
-    "skipLibCheck": true,
-    "forceConsistentCasingInFileNames": true,
-    "resolveJsonModule": true,
-    "declaration": true,
-    "declarationDir": "../dist/electron/types",
-    "sourceMap": true,
-    "composite": true,
-    "noUnusedLocals": true,
-    "noUnusedParameters": true
+    "lib": ["ES2024", "DOM"],
+    "types": ["node"]
   },
-  "include": [
-    "./**/*.ts"
-  ],
-  "exclude": [
-    "node_modules"
-  ]
+  "include": ["**/*.ts", "../shared/**/*.ts", "../app.config.ts"]
 }

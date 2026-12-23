@@ -1,0 +1,14 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories: ['/', '/packages/create-electronext', '/website']
+    schedule: { interval: monthly }
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directories: ['/', '/.github/actions/setup']
+    schedule: { interval: monthly }
+    groups:
+      actions:
+        patterns: ['*']

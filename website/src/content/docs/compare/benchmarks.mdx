@@ -1,0 +1,41 @@
+---
+title: Benchmarks
+description: Start-up time, size and memory, measured on GitHub's runners, with the method and the raw numbers.
+---
+
+import Benchmarks from '~/components/Benchmarks.astro';
+
+Every app was packaged on a GitHub runner and started 36 times, of which the first six do not count. The apps take turns, so that a slow moment of the machine affects all of them.
+
+- **First paint** is the time from starting the process until Chromium reports the first text or image of the app's own page. The table shows the median of 15 launches, and the fastest and the slowest.
+- **First launch** is the same with an empty profile, as right after installing: nothing is cached, and the notes app creates its database.
+
+In short: on Linux, nextron's template starts about 50 ms sooner than the blank app. On macOS and Windows the two are too close to tell apart. The example app of version 2 opens in 36 to 46 percent less time than the one of version 1.
+
+<Benchmarks />
+
+## What was compared
+
+- **ElectroNext 2, blank** is what `npm create electronext -- --blank` makes, without the updater and Storybook: one page with a heading.
+- **nextron 10, default** is what `create-nextron-app` makes from its TypeScript example: one page with a logo and a button. It is the fair counterpart to the blank app.
+- **ElectroNext 2, notes app** is the full template, with its database, worker and updater. It does more, and is here to show what that costs.
+- **ElectroNext 1, demo app** is the last commit of version 1.
+
+## How to read it
+
+- **The installers are the same size,** give or take. Nearly all of it is Chromium, and no template changes that.
+- **Own files** is everything in the app that is not Electron. This is the part that a template decides. Version 1 shipped its packages as they were; version 2 bundles them.
+- **Memory** counts shared memory once, over all processes, three seconds after the first paint. Only Linux can report it that way.
+- **Version 1 did not always quit.** On macOS it ignored the request in 2 of 36 launches, and the script ended it after ten seconds. That does not change its times.
+- **Runners are shared machines.** The spread between the fastest and the slowest start is large, on macOS and Windows above all. Differences of less than 10 percent mean nothing there.
+
+## Repeat it
+
+The measuring script is [`bench/measure.ts`](https://github.com/satvikmaker/electronext/blob/main/bench/measure.ts), and it works for every app that electron-builder has packaged:
+
+```bash
+npm run pack
+node bench/measure.ts "My app=."
+```
+
+[`bench.yml`](https://github.com/satvikmaker/electronext/blob/main/.github/workflows/bench.yml) contains the exact steps for all four apps. Run it in a fork to get your own numbers. The [files it wrote](https://github.com/satvikmaker/electronext/tree/main/website/src/data) are in the repository, with the time of every single start.

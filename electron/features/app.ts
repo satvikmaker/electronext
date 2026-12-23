@@ -1,0 +1,41 @@
+import { app, Menu } from 'electron';
+import { implement } from '../core/ipc.ts';
+import { getWindow } from '../core/windows.ts';
+import { takeCommand } from '../core/commands.ts';
+import log from '../core/log.ts';
+
+export function startApp(): void {
+  implement('app', {
+    info: () => ({
+      name: app.name,
+      version: app.getVersion(),
+      versions: {
+        electron: process.versions.electron,
+        chrome: process.versions.chrome,
+        node: process.versions.node,
+      },
+    }),
+
+    ready: (_input, { window }) => {
+      if (!window.isVisible()) window.show();
+      return window === getWindow('main') ? takeCommand(window) : null;
+    },
+
+    // To see the errors your users get, also send them to a service such as Sentry.
+    reportError: ({ message, stack }) => log.error('Renderer error:', stack ?? message),
+
+    showMenu: (items, { window }) =>
+      new Promise((resolve) => {
+        let chosen: string | null = null;
+        const menu = Menu.buildFromTemplate(
+          items.map((item) =>
+            item === 'separator'
+              ? { type: 'separator' }
+              : { label: item.label, click: () => (chosen = item.id) },
+          ),
+        );
+        // Electron does not document whether the click handler or this callback runs first, so wait a turn.
+        menu.popup({ window, callback: () => setImmediate(() => resolve(chosen)) });
+      }),
+  });
+}

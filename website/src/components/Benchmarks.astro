@@ -1,0 +1,46 @@
+---
+import { benchmarks } from '~/data/benchmarks';
+---
+
+{
+  benchmarks.map(({ system, date, machine, apps }) => (
+    <>
+      <h3>{system}</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>App</th>
+            <th>First paint</th>
+            <th>First launch</th>
+            <th>Installer</th>
+            <th>Installed</th>
+            <th>Own files</th>
+            {apps[0]?.memory && <th>Memory</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {apps.map((app) => (
+            <tr>
+              <td>{app.name}</td>
+              <td>
+                {app.firstPaint.median} ms <small>({app.firstPaint.fastest} to {app.firstPaint.slowest})</small>
+              </td>
+              <td>
+                {app.firstLaunch.median} ms <small>({app.firstLaunch.fastest} to {app.firstLaunch.slowest})</small>
+              </td>
+              <td>{app.installer} MB</td>
+              <td>{app.installed} MB</td>
+              <td>{app.own} MB</td>
+              {app.memory && <td>{app.memory} MB</td>}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p>
+        <small>
+          {date}, {machine}
+        </small>
+      </p>
+    </>
+  ))
+}
