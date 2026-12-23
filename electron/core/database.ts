@@ -11,19 +11,29 @@ import Database from 'better-sqlite3';
  */
 export function openDatabase(file: string, migrationsDir: string): Database.Database {
   const db = new Database(file);
-  db.pragma('journal_mode = WAL');
-  db.pragma('synchronous = NORMAL');
-  db.pragma('foreign_keys = ON');
+  try {
+    db.pragma('journal_mode = WAL');
+    db.pragma('synchronous = NORMAL');
+    db.pragma('foreign_keys = ON');
+    migrate(db, readMigrations(migrationsDir));
+    return db;
+  } catch (error) {
+    db.close();
+    throw error;
+  }
+}
 
+function migrate(db: Database.Database, migrations: { version: number; sql: string }[]): void {
   const current = Number(db.pragma('user_version', { simple: true }));
-  for (const migration of readMigrations(migrationsDir)) {
-    if (migration.version <= current) continue;
+  if (current > migrations.length) {
+    throw new Error('A newer version of the app has changed this data. Update the app to open it.');
+  }
+  for (const { version, sql } of migrations.slice(current)) {
     db.transaction(() => {
-      db.exec(migration.sql);
-      db.pragma(`user_version = ${migration.version}`);
+      db.exec(sql);
+      db.pragma(`user_version = ${version}`);
     })();
   }
-  return db;
 }
 
 function readMigrations(dir: string): { version: number; sql: string }[] {

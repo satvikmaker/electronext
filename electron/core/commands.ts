@@ -1,30 +1,21 @@
-import type { BrowserWindow } from 'electron';
 import type { AppCommand } from '../../shared/contract.ts';
 import { sendTo } from './ipc.ts';
 import { openWindow } from './windows.ts';
 
-let pending: AppCommand | null = null;
-let listening: string | null = null;
-
-/** Another window or, after a crash, another process means another page. */
-function pageIn({ webContents }: BrowserWindow): string {
-  return `${webContents.id}/${webContents.getOSProcessId()}`;
-}
+let waiting: AppCommand[] = [];
 
 /**
- * Carry out a command from a menu, deep link or file in the main window.
- * A command that arrives before the page is ready waits for `takeCommand`.
+ * Carry out a command from a menu, deep link or file in the main window. The page is told that
+ * there is one and fetches it. A page that is still loading does so once it is ready.
  */
 export function runCommand(command: AppCommand): void {
-  const window = openWindow('main');
-  if (pageIn(window) === listening) sendTo(window, 'app.onCommand', command);
-  else pending = command;
+  waiting.push(command);
+  sendTo(openWindow('main'), 'app.onCommand', undefined);
 }
 
-/** Called when the page in the main window is listening. */
-export function takeCommand(window: BrowserWindow): AppCommand | null {
-  listening = pageIn(window);
-  const command = pending;
-  pending = null;
-  return command;
+/** For the page in the main window. */
+export function takeCommands(): AppCommand[] {
+  const commands = waiting;
+  waiting = [];
+  return commands;
 }

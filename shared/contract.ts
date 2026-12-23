@@ -60,6 +60,8 @@ export interface Note extends NoteSummary {
 export interface ImportProgress {
   done: number;
   total: number;
+  /** At the end: how many files were left out, because they are too large or cannot be read. */
+  skipped?: number;
 }
 
 const id = z.int().positive();
@@ -84,8 +86,8 @@ export const settingsSchema = z.object({
 export const contract = {
   app: {
     info: call(nothing).returns<AppInfo>(),
-    /** The window has rendered and can be shown. Resolves with any waiting command. */
-    ready: call(nothing).returns<AppCommand | null>(),
+    /** The page has rendered, so its window can be shown. Resolves with the commands that wait for it. */
+    ready: call(nothing).returns<AppCommand[]>(),
     reportError: call(
       z.object({
         message: z.string().max(10_000),
@@ -101,7 +103,10 @@ export const contract = {
         ]),
       ).max(50),
     ).returns<string | null>(),
-    onCommand: event<AppCommand>(),
+    /** Ask before something that cannot be undone. `action` is the button that does it. */
+    confirm: call(z.object({ message: z.string().max(1_000), action: z.string().max(100) })).returns<boolean>(),
+    /** There is a command to fetch with `ready`. */
+    onCommand: event(),
   },
 
   settings: {
@@ -135,7 +140,7 @@ export const contract = {
     /** Ask for a file and write the note to it. False if the user cancelled. */
     exportFile: call(id).returns<boolean>(),
     /** Import Markdown files and folders, given as paths or picked in a dialog. */
-    import: call(z.object({ paths: z.array(z.string()).max(1_000).optional() })).returns<number>(),
+    import: call(z.object({ paths: z.array(z.string()).max(10_000).optional() })).returns<number>(),
     openQuickCapture: call(nothing).returns<void>(),
     onChanged: event(),
     /** `done` equals `total` once the notes are stored. Null if the import failed. */

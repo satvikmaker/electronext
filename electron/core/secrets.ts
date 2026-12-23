@@ -34,6 +34,8 @@ async function setSecret(key: string, value: string): Promise<void> {
 export async function getSecret(key: string): Promise<string | null> {
   const encrypted = Object.hasOwn(file.value, key) ? file.value[key] : undefined;
   if (encrypted === undefined) return null;
-  const { result } = await safeStorage.decryptStringAsync(Buffer.from(encrypted, 'base64'));
+  const { result, shouldReEncrypt } = await safeStorage.decryptStringAsync(Buffer.from(encrypted, 'base64'));
+  // The system has a new key. Unless the secret was changed in the meantime, store it with that one.
+  if (shouldReEncrypt && file.value[key] === encrypted) await setSecret(key, result);
   return result;
 }

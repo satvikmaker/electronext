@@ -37,16 +37,20 @@ export default function SettingsPage() {
             <Row label={t('settings.theme')}>
               <div role="radiogroup" aria-label={t('settings.theme')} className="flex rounded-md bg-hover p-0.5">
                 {themes.map((theme) => (
-                  <button
+                  <label
                     key={theme}
-                    type="button"
-                    role="radio"
-                    aria-checked={settings.theme === theme}
-                    onClick={() => update({ theme })}
-                    className="rounded-sm px-2.5 py-1 font-medium text-quiet transition-colors aria-checked:bg-raised aria-checked:text-ink aria-checked:shadow-sm"
+                    className="relative rounded-sm px-2.5 py-1 font-medium text-quiet transition-colors has-checked:bg-raised has-checked:text-ink has-checked:shadow-sm"
                   >
+                    {/* A real one, so that the arrow keys work. It covers the label and cannot be seen. */}
+                    <input
+                      type="radio"
+                      name="theme"
+                      checked={settings.theme === theme}
+                      onChange={() => update({ theme })}
+                      className="absolute inset-0 appearance-none rounded-sm"
+                    />
                     {t(`theme.${theme}`)}
-                  </button>
+                  </label>
                 ))}
               </div>
             </Row>

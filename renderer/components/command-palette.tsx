@@ -31,6 +31,12 @@ export function CommandPalette() {
     else dialog.current?.close();
   }, [isOpen]);
 
+  /** At once, because it gives the focus back, and what runs next may want to move it. */
+  function close() {
+    dialog.current?.close();
+    setIsOpen(false);
+  }
+
   return (
     <dialog
       ref={dialog}
@@ -40,7 +46,7 @@ export function CommandPalette() {
       onClick={(event) => event.target === dialog.current && setIsOpen(false)}
       className="mx-auto mt-[14vh] w-full max-w-lg overflow-hidden rounded-xl border border-line bg-raised text-ink shadow-2xl backdrop:bg-black/30"
     >
-      {isOpen && <Palette onDone={() => setIsOpen(false)} />}
+      {isOpen && <Palette onDone={close} />}
     </dialog>
   );
 }
@@ -63,6 +69,8 @@ function Palette({ onDone }: { onDone: () => void }) {
   }
 
   function onKeyDown(event: KeyboardEvent) {
+    // The Enter that confirms a Chinese, Japanese or Korean word does not run anything.
+    if (event.nativeEvent.isComposing) return;
     const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
     if (step && items.length > 0) {
       event.preventDefault();
@@ -121,6 +129,7 @@ function useItems(query: string): Item[] {
   const commands: Item[] = [
     // #region example
     { id: 'new-note', label: t('notes.new'), icon, run: () => run({ type: 'new-note' }) },
+    { id: 'quick-capture', label: t('command.quickCapture'), icon, run: () => void api.notes.openQuickCapture() },
     // #endregion
     { id: 'home', label: t('command.home'), icon, run: () => run({ type: 'navigate', to: '/' }) },
     { id: 'settings', label: t('command.settings'), icon, run: () => run({ type: 'navigate', to: '/settings' }) },

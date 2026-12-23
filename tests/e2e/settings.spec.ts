@@ -1,5 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { appConfig } from '../../app.config';
 import { expect, firstPage, test } from './app';
 
 test('the theme changes every window and the native parts of the app', async ({ app, page }) => {
@@ -32,4 +33,87 @@ test('one invalid setting does not reset the others', async ({ launch, profile }
   await writeFile(path.join(profile, 'settings.json'), JSON.stringify({ locale: 'es', theme: 'purple' }));
   const app = await launch();
   await expect((await firstPage(app)).getByRole('link', { name: 'Ajustes' })).toBeVisible();
+});
+
+test('the theme can be chosen with the arrow keys', async ({ page }) => {
+  await page.getByRole('link', { name: 'Settings' }).click();
+  await page.getByRole('radio', { name: 'System' }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('radio', { name: 'Light' })).toBeChecked();
+});
+
+test('menus follow the language, also while the app runs', async ({ app, page }) => {
+  const menu = () =>
+    app.evaluate(({ Menu }) => {
+      const items = Menu.getApplicationMenu()?.items ?? [];
+      return [items, ...items.map(({ submenu }) => submenu?.items ?? [])].flat().map(({ label }) => label).filter(Boolean);
+    });
+  const english = await menu();
+  await page.getByRole('link', { name: 'Settings' }).click();
+  await page.getByRole('combobox', { name: 'Language' }).selectOption('es');
+  await expect(page.getByRole('heading', { name: 'Ajustes' })).toBeVisible();
+  const spanish = await menu();
+  expect(spanish).toContain('Archivo');
+  // Only the name of the app is the same in both.
+  expect(spanish.filter((label) => english.includes(label))).toEqual(process.platform === 'darwin' ? [appConfig.name] : []);
+});
+
+test('a window that waits for its translation stays hidden, also when it was maximized', async ({ launch, profile }) => {
+  await writeFile(path.join(profile, 'settings.json'), JSON.stringify({ locale: 'es' }));
+  await writeFile(path.join(profile, 'windows.json'), JSON.stringify({ main: { x: 60, y: 60, width: 900, height: 600, maximized: true } }));
+  const app = await launch();
+  await firstPage(app);
+  // The first window is there before a test can listen to it, so close it and open it again.
+  const whenShown = await app.evaluate(async ({ app: electron, BrowserWindow }) => {
+    const [main] = BrowserWindow.getAllWindows();
+    // Without any window the app would quit.
+    const other = new BrowserWindow({ show: false });
+    await new Promise<void>((resolve) => {
+      main?.once('closed', resolve);
+      main?.close();
+    });
+    return new Promise<{ isLoaded: boolean; language: unknown }>((resolve) => {
+      electron.once('browser-window-created', (_event, window) => {
+        let isLoaded = false;
+        window.webContents.once('dom-ready', () => (isLoaded = true));
+        window.once('show', () => {
+          const wasLoaded = isLoaded;
+          void window.webContents.mainFrame.executeJavaScript('document.documentElement.lang').then((language: unknown) => {
+            other.destroy();
+            resolve({ isLoaded: wasLoaded, language });
+          });
+        });
+      });
+      electron.emit('second-instance', {}, [], '');
+    });
+  });
+  expect(whenShown).toEqual({ isLoaded: true, language: 'es' });
+});
+
+test('shortcuts work with Caps Lock and on keyboards without Latin letters', async ({ page }) => {
+  const press = (init: { key: string; code: string; altKey?: boolean }) =>
+    page.evaluate((options) => {
+      const command = window.bridge?.platform === 'darwin' ? { metaKey: true } : { ctrlKey: true };
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { ...command, ...options, bubbles: true }));
+    }, init);
+  const palette = page.getByRole('combobox');
+  await press({ key: 'K', code: 'KeyK' });
+  await expect(palette).toBeVisible();
+  await press({ key: 'л', code: 'KeyK' });
+  await expect(palette).toBeHidden();
+  // AltGr+K types a letter on some keyboards.
+  await press({ key: 'ĸ', code: 'KeyK', altKey: true });
+  await press({ key: 't', code: 'KeyK' });
+  await expect(palette).toBeHidden();
+});
+
+test('media can be played from any position', async ({ page }) => {
+  const [status, length, range] = await page.evaluate(async () => {
+    const script = document.querySelector<HTMLScriptElement>('script[src]')?.src ?? '';
+    const response = await fetch(script, { headers: { range: 'bytes=5-14' } });
+    return [response.status, (await response.arrayBuffer()).byteLength, response.headers.get('content-range')];
+  });
+  expect([status, length]).toEqual([206, 10]);
+  expect(range).toMatch(/^bytes 5-14\//);
+  expect(await page.evaluate(() => fetch('/index.html/nothing.js').then(({ status: code }) => code))).toBe(404);
 });

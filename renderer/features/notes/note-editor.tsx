@@ -13,7 +13,8 @@ const saveDelay = 400;
 
 type Draft = Pick<Note, 'title' | 'body'>;
 
-export function NoteEditor({ id }: { id: number }) {
+/** `focus` puts the cursor in the note, each time it changes to another number than 0. */
+export function NoteEditor({ id, focus }: { id: number; focus: number }) {
   const t = useTranslate();
   const { data: note, error } = useQuery(api.notes.get, id);
 
@@ -26,16 +27,22 @@ export function NoteEditor({ id }: { id: number }) {
       </>
     );
   }
-  return note ? <Fields id={id} initial={note} /> : <div className="title-bar" />;
+  return note ? <Fields id={id} initial={note} focus={focus} /> : <div className="title-bar" />;
 }
 
-function Fields({ id, initial }: { id: number; initial: Draft }) {
+function Fields({ id, initial, focus }: { id: number; initial: Draft; focus: number }) {
   const t = useTranslate();
   const { locale, spellcheck } = useSettings();
   const [draft, setDraft] = useState(initial);
   const { edit, saving } = useAutosave(id);
   const isEmpty = initial.title === '' && initial.body === '';
+  const titleInput = useRef<HTMLInputElement>(null);
+  const bodyInput = useRef<HTMLTextAreaElement>(null);
   const words = draft.body.match(/[\p{L}\p{N}’'-]+/gu)?.length ?? 0;
+
+  useEffect(() => {
+    if (focus) (isEmpty ? titleInput : bodyInput).current?.focus();
+  }, [focus, isEmpty]);
 
   function change(part: Partial<Draft>) {
     const next = { ...draft, ...part };
@@ -48,7 +55,7 @@ function Fields({ id, initial }: { id: number; initial: Draft }) {
       <div className="title-bar" />
       <div className="mx-auto flex min-h-0 w-full max-w-2xl grow flex-col px-10">
         <input
-          autoFocus={isEmpty}
+          ref={titleInput}
           value={draft.title}
           onChange={(event) => change({ title: event.target.value })}
           placeholder={t('notes.titlePlaceholder')}
@@ -58,6 +65,7 @@ function Fields({ id, initial }: { id: number; initial: Draft }) {
           className="mb-3 w-full bg-transparent text-2xl font-bold tracking-tight outline-none placeholder:text-quiet/60"
         />
         <textarea
+          ref={bodyInput}
           value={draft.body}
           onChange={(event) => change({ body: event.target.value })}
           placeholder={t('notes.bodyPlaceholder')}

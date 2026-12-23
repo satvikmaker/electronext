@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { api } from '@/lib/api';
 import { useTranslate } from '@/lib/i18n';
 import { usePlatform } from '@/lib/settings';
@@ -8,33 +8,25 @@ import { useQuery } from '@/lib/use-query';
 import { FileDrop } from './file-drop';
 import { NoteEditor } from './note-editor';
 import { NoteList } from './note-list';
-import { useSelectedNote } from './selection';
+import { useSelection } from './selection';
 
 export function NotesPage() {
-  const selected = useSelectedNote();
+  const { id: selected, focus } = useSelection();
   const [search, setSearch] = useState('');
   const { data: notes, error } = useQuery(api.notes.list, { search }, api.notes.onChanged);
-  const editor = useRef<HTMLElement>(null);
 
   return (
     <FileDrop>
       <div className="grid h-full grid-cols-[272px_1fr]">
-        <NoteList
-          notes={notes}
-          error={error}
-          search={search}
-          onSearch={setSearch}
-          selected={selected}
-          onOpen={() => editor.current?.querySelector('textarea')?.focus()}
-        />
-        <main ref={editor} className="flex min-w-0 flex-col">
+        <NoteList notes={notes} error={error} search={search} onSearch={setSearch} selected={selected} />
+        <main className="flex min-w-0 flex-col">
           {selected === null ? (
             <>
               <div className="title-bar" />
               <Shortcuts />
             </>
           ) : (
-            <NoteEditor key={selected} id={selected} />
+            <NoteEditor key={selected} id={selected} focus={focus} />
           )}
         </main>
       </div>

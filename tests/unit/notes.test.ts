@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { after, beforeEach, test } from 'node:test';
 import { Worker } from 'node:worker_threads';
 import { openDatabase } from '../../electron/core/database.ts';
+import { toFile, toFileName } from '../../electron/features/notes/files.ts';
 import { createNotesRepository } from '../../electron/features/notes/repository.ts';
+import { maxListed, maxTitleLength, splitTitle } from '../../shared/notes.ts';
 
 const migrations = path.resolve('electron/migrations');
 const directory = mkdtempSync(path.join(os.tmpdir(), 'notes-'));
@@ -40,6 +42,26 @@ test('search matches prefixes, any word order and accents', () => {
   assert.deepEqual(titles('caf'), ['Café in Zürich']);
   assert.deepEqual(titles('station zurich'), ['Café in Zürich']);
   assert.deepEqual(titles('tea'), []);
+});
+
+test('search finds words in scripts that have no spaces, and accents in two parts', () => {
+  notes.create({ title: 'Banco', body: '今日は銀行に電話する' });
+  notes.create({ title: 'Tokyo 旅行', body: 'ไปเที่ยวญี่ปุ่น' });
+  notes.create({ title: 'हिंदी नोट' });
+  notes.create({ title: 'résumé' });
+  assert.deepEqual(titles('銀行'), ['Banco']);
+  assert.deepEqual(titles('tokyo 旅'), ['Tokyo 旅行']);
+  assert.deepEqual(titles('ญี่ปุ่น'), ['Tokyo 旅行']);
+  assert.deepEqual(titles('ไปเที่ยว 銀行'), []);
+  assert.deepEqual(titles('हिंदी'), ['हिंदी नोट']);
+  assert.deepEqual(titles('résumé'.normalize('NFD')), ['résumé']);
+  assert.match(notes.list('電話')[0]?.excerpt ?? '', /電話/);
+});
+
+test('the list has a limit, and search finds what is beyond it', () => {
+  notes.createMany(Array.from({ length: maxListed + 5 }, (_, index) => ({ title: `Number ${index}` })));
+  assert.equal(notes.list('').length, maxListed);
+  assert.deepEqual(titles(`${maxListed + 4}`), [`Number ${maxListed + 4}`]);
 });
 
 test('the index follows edits and removals', () => {
@@ -82,6 +104,14 @@ test('a migration that fails changes nothing', () => {
   db.close();
 });
 
+test('data from a newer version of the app is left alone', () => {
+  const file = path.join(directory, 'newer.db');
+  const db = openDatabase(file, migrations);
+  db.pragma('user_version = 99');
+  db.close();
+  assert.throws(() => openDatabase(file, migrations), /newer version/);
+});
+
 test('a gap in the migration numbers is reported', () => {
   const gap = mkdtempSync(path.join(directory, 'gap-'));
   writeFileSync(path.join(gap, '002_late.sql'), 'SELECT 1;');
@@ -96,14 +126,54 @@ function readNotes(...paths: string[]): Promise<unknown> {
   });
 }
 
-test('an import names the files it left out', async () => {
+test('an import carries on without the files it cannot read, and names them', async () => {
   const folder = mkdtempSync(path.join(directory, 'import-'));
   const large = path.join(folder, 'large.md');
+  const missing = path.join(directory, 'missing.md');
   writeFileSync(path.join(folder, 'small.md'), '# Small\n\nText');
   writeFileSync(large, 'x'.repeat(5_000_001));
-  assert.deepEqual(await readNotes(folder), { notes: [{ title: 'Small', body: 'Text' }], tooLarge: [large] });
+  assert.deepEqual(await readNotes(folder, missing), {
+    notes: [{ title: 'Small', body: 'Text' }],
+    skipped: [
+      { file: missing, reason: `ENOENT: no such file or directory, stat '${missing}'` },
+      { file: large, reason: 'too large' },
+    ],
+  });
 });
 
-test('an import that cannot read a file fails with the reason', async () => {
-  await assert.rejects(readNotes(path.join(directory, 'missing.md')), { code: 'ENOENT' });
+test('an import leaves out hidden folders, and reads each file once', async () => {
+  const folder = mkdtempSync(path.join(directory, 'vault-'));
+  mkdirSync(path.join(folder, '.trash'));
+  mkdirSync(path.join(folder, 'nested'));
+  writeFileSync(path.join(folder, '.trash', 'deleted.md'), 'Gone');
+  // Some editors on Windows start a file with a byte order mark.
+  writeFileSync(path.join(folder, 'nested', 'kept.md'), '\uFEFFNo heading');
+  assert.deepEqual(await readNotes(folder, path.join(folder, 'nested')), {
+    notes: [{ title: 'kept', body: 'No heading' }],
+    skipped: [],
+  });
+});
+
+test('a note that is exported and imported again keeps its text', async () => {
+  const folder = mkdtempSync(path.join(directory, 'export-'));
+  for (const note of [{ title: 'Titled', body: 'Text\n\n# More' }, { title: '', body: 'Only text' }]) {
+    const file = path.join(folder, 'file.md');
+    writeFileSync(file, toFile(note));
+    assert.deepEqual(await readNotes(file), { notes: [{ ...note, title: note.title || 'file' }], skipped: [] });
+  }
+});
+
+test('titles become file names that every system accepts', () => {
+  assert.equal(toFileName('a/b: "c"?'), 'a-b- -c--');
+  assert.equal(toFileName('two\nlines'), 'two-lines');
+  assert.equal(toFileName('..'), '');
+  assert.equal(toFileName('Version 2. '), 'Version 2');
+  assert.equal(toFileName('x'.repeat(300)).length, 100);
+});
+
+test('the first line of a text is its title, unless it is too long for one', () => {
+  assert.deepEqual(splitTitle('  Call the bank \n\nBefore five\n'), { title: 'Call the bank', body: 'Before five' });
+  assert.deepEqual(splitTitle('One line'), { title: 'One line', body: '' });
+  const long = 'word '.repeat(maxTitleLength);
+  assert.deepEqual(splitTitle(`${long}\nEnd`), { title: '', body: `${long}\nEnd` });
 });

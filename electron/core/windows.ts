@@ -3,6 +3,7 @@ import { app, BrowserWindow, dialog, nativeTheme, screen, type BrowserWindowCons
 import { z } from 'zod';
 import { defaultSettings } from '../../shared/settings.ts';
 import { electronDir, rendererUrl } from './env.ts';
+import { t } from './i18n.ts';
 import type { JsonFile } from './json-file.ts';
 import log from './log.ts';
 import { getSettings } from './settings.ts';
@@ -30,6 +31,8 @@ const specs = {
       fullscreenable: false,
       alwaysOnTop: true,
       skipTaskbar: true,
+      // Opens on top of the app someone is in, also in full screen, without switching to this one.
+      ...(process.platform === 'darwin' && { type: 'panel' }),
     },
   },
   // #endregion
@@ -51,6 +54,8 @@ const boundsSchema = z.record(
 /** The height of `title-bar` in renderer/app/globals.css. */
 const titleBarHeight = 44;
 const windows = new Map<WindowName, BrowserWindow>();
+/** Windows whose page is still in the wrong language, and whether to maximize them once it is not. */
+const untranslated = new Map<BrowserWindow, { maximized: boolean }>();
 let savedBounds: JsonFile<z.infer<typeof boundsSchema>>;
 
 export function getWindow(name: WindowName): BrowserWindow | undefined {
@@ -72,6 +77,7 @@ export function initWindows(): void {
 export function openWindow(name: WindowName): BrowserWindow {
   const existing = windows.get(name);
   if (existing) {
+    if (untranslated.has(existing)) return existing;
     if (existing.isMinimized()) existing.restore();
     existing.show();
     existing.focus();
@@ -80,13 +86,14 @@ export function openWindow(name: WindowName): BrowserWindow {
 
   const { page, options }: WindowSpec = specs[name];
   const saved = options.resizable === false ? undefined : visibleBounds(name);
+  // The exported pages are in the default language, so they can be seen while they load. In any
+  // other language the page has to translate itself first: `app.ready` then shows the window.
+  const show = getSettings().locale === defaultSettings.locale;
 
   const window = new BrowserWindow({
     ...options,
     ...saved,
-    // The exported pages are in the default language, so they can be seen while they load.
-    // In any other language the page has to translate itself first: `app.ready` shows the window.
-    show: getSettings().locale === defaultSettings.locale,
+    show,
     backgroundColor: colors().background,
     ...(process.platform === 'darwin'
       ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 16, y: 15 } }
@@ -99,7 +106,9 @@ export function openWindow(name: WindowName): BrowserWindow {
     },
   });
   windows.set(name, window);
-  if (saved?.maximized) window.maximize();
+  if (!show) untranslated.set(window, { maximized: saved?.maximized ?? false });
+  // This also shows a hidden window.
+  else if (saved?.maximized) window.maximize();
 
   window.on('close', () => {
     savedBounds.set({
@@ -107,7 +116,11 @@ export function openWindow(name: WindowName): BrowserWindow {
       [name]: { ...window.getNormalBounds(), maximized: window.isMaximized() },
     });
   });
-  window.on('closed', () => windows.delete(name));
+  window.on('closed', () => {
+    windows.delete(name);
+    untranslated.delete(window);
+  });
+  window.on('unresponsive', () => log.warn(`The page of the ${name} window does not respond`));
 
   recoverFromCrashes(window);
   // Without its preload the page takes itself for a website in a normal browser.
@@ -116,9 +129,9 @@ export function openWindow(name: WindowName): BrowserWindow {
   // would seem not to start.
   window.webContents.once('did-finish-load', () => {
     setTimeout(() => {
-      if (window.isDestroyed() || window.isVisible()) return;
+      if (!untranslated.has(window)) return;
       log.warn(`The page of the ${name} window loaded but never became ready`);
-      window.show();
+      showTranslated(window);
     }, 3_000);
   });
 
@@ -126,6 +139,15 @@ export function openWindow(name: WindowName): BrowserWindow {
     log.error(`Could not load the ${name} window:`, error);
   });
   return window;
+}
+
+/** Show a window that was hidden until its page had translated itself. */
+export function showTranslated(window: BrowserWindow): void {
+  const waiting = untranslated.get(window);
+  if (!waiting) return;
+  untranslated.delete(window);
+  if (waiting.maximized) window.maximize();
+  window.show();
 }
 
 /** The saved bounds, unless the display they were on is gone. */
@@ -147,7 +169,7 @@ function recoverFromCrashes(window: BrowserWindow): void {
     const crashedRecently = Date.now() - lastCrash < 60_000;
     lastCrash = Date.now();
     if (!crashedRecently) window.reload();
-    else dialog.showErrorBox(`${app.name} keeps crashing`, `Restart the app to try again. Details are in ${log.transports.file.getFile().path}`);
+    else dialog.showErrorBox(t('error.crash', { name: app.name }), t('error.crashHint', { file: log.transports.file.getFile().path }));
   });
 }
 

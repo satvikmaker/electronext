@@ -17,7 +17,9 @@ const mimeTypes: Record<string, string> = {
   '.woff': 'font/woff',
   '.woff2': 'font/woff2',
   '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
   '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
   '.wasm': 'application/wasm',
 };
 
@@ -44,4 +46,14 @@ export function resolveFile(root: string, url: string): string | null {
   const relative = pathname.endsWith('/') ? `${pathname}index.html` : pathname;
   const file = path.join(root, path.extname(relative) ? relative : `${relative}/index.html`);
   return file.startsWith(path.resolve(root) + path.sep) ? file : null;
+}
+
+/** The first and last byte that a `Range` header asks for, or null to send everything. */
+export function byteRange(header: string | null, size: number): { start: number; end: number } | null {
+  const [, from, to] = /^bytes=(\d*)-(\d*)$/.exec(header ?? '') ?? [];
+  if (!from && !to) return null;
+  // `bytes=-500` is the last 500 bytes.
+  const start = from ? Number(from) : Math.max(size - Number(to), 0);
+  const end = from && to ? Math.min(Number(to), size - 1) : size - 1;
+  return start <= end ? { start, end } : null;
 }

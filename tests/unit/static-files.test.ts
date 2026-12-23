@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { test } from 'node:test';
-import { mimeType, resolveFile } from '../../electron/core/static-files.ts';
+import { byteRange, mimeType, resolveFile } from '../../electron/core/static-files.ts';
 
 const root = path.resolve('/app/dist/renderer');
 const inRoot = (...parts: string[]) => path.join(root, ...parts);
@@ -38,4 +38,16 @@ test('backslashes are separators on Windows only', () => {
 test('MIME types ignore case and default to binary', () => {
   assert.equal(mimeType('a/B.WOFF2'), 'font/woff2');
   assert.equal(mimeType('a/unknown.xyz'), 'application/octet-stream');
+});
+
+test('a range is cut to the size of the file, and anything else sends all of it', () => {
+  assert.deepEqual(byteRange('bytes=0-9', 100), { start: 0, end: 9 });
+  assert.deepEqual(byteRange('bytes=90-', 100), { start: 90, end: 99 });
+  assert.deepEqual(byteRange('bytes=90-500', 100), { start: 90, end: 99 });
+  assert.deepEqual(byteRange('bytes=-10', 100), { start: 90, end: 99 });
+  assert.deepEqual(byteRange('bytes=-500', 100), { start: 0, end: 99 });
+  for (const header of [null, '', 'bytes=-', 'bytes=100-', 'bytes=9-0', 'bytes=0-1,5-6', 'lines=0-1']) {
+    assert.equal(byteRange(header, 100), null, String(header));
+  }
+  assert.equal(byteRange('bytes=0-', 0), null);
 });

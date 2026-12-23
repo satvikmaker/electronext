@@ -1,56 +1,98 @@
-import { app, Menu, MenuItem, type MenuItemConstructorOptions, type WebContents } from 'electron';
+import { app, Menu, type MenuItemConstructorOptions, type WebContents } from 'electron';
 import { appConfig } from '../../app.config.ts';
 import { runCommand } from './commands.ts';
+import { t } from './i18n.ts';
 import { openExternal } from './security.ts';
 
 const isMac = process.platform === 'darwin';
+const separator: MenuItemConstructorOptions = { type: 'separator' };
 
+/** The menu of the app. The items with a role do what they do in any app, but Electron only has English names for them. */
 export function createAppMenu(): void {
+  const { name } = app;
+  const { owner, name: repository } = appConfig.repository;
   const settings: MenuItemConstructorOptions = {
-    label: 'Settings…',
+    label: t('menu.settings'),
     accelerator: 'CmdOrCtrl+,',
     click: () => runCommand({ type: 'navigate', to: '/settings' }),
   };
-  const { owner, name } = appConfig.repository;
+  const quit: MenuItemConstructorOptions = { role: 'quit', label: t('menu.quit', { name }) };
+  const close: MenuItemConstructorOptions = { role: 'close', label: t('menu.close') };
+
+  const appMenu: MenuItemConstructorOptions = {
+    label: name,
+    submenu: [
+      { role: 'about', label: t('menu.about', { name }) },
+      separator,
+      settings,
+      separator,
+      { role: 'services', label: t('menu.services') },
+      separator,
+      { role: 'hide', label: t('menu.hide', { name }) },
+      { role: 'hideOthers', label: t('menu.hideOthers') },
+      { role: 'unhide', label: t('menu.showAll') },
+      separator,
+      quit,
+    ],
+  };
 
   const template: MenuItemConstructorOptions[] = [
-    ...(isMac
-      ? [{
-          label: app.name,
-          submenu: [
-            { role: 'about' },
-            { type: 'separator' },
-            settings,
-            { type: 'separator' },
-            { role: 'services' },
-            { type: 'separator' },
-            { role: 'hide' },
-            { role: 'hideOthers' },
-            { role: 'unhide' },
-            { type: 'separator' },
-            { role: 'quit' },
-          ],
-        } satisfies MenuItemConstructorOptions]
-      : []),
+    ...(isMac ? [appMenu] : []),
     {
-      label: 'File',
+      label: t('menu.file'),
       submenu: [
         // #region example
-        { label: 'New Note', accelerator: 'CmdOrCtrl+N', click: () => runCommand({ type: 'new-note' }) },
-        { type: 'separator' },
+        { label: t('notes.new'), accelerator: 'CmdOrCtrl+N', click: () => runCommand({ type: 'new-note' }) },
+        separator,
         // #endregion
-        ...(isMac ? [] : [settings, { type: 'separator' } satisfies MenuItemConstructorOptions]),
-        { role: isMac ? 'close' : 'quit' },
+        ...(isMac ? [] : [settings, separator]),
+        isMac ? close : quit,
       ],
     },
-    { role: 'editMenu' },
-    { role: 'viewMenu' },
-    { role: 'windowMenu' },
+    {
+      label: t('menu.edit'),
+      submenu: [
+        { role: 'undo', label: t('menu.undo') },
+        { role: 'redo', label: t('menu.redo') },
+        separator,
+        { role: 'cut', label: t('menu.cut') },
+        { role: 'copy', label: t('menu.copy') },
+        { role: 'paste', label: t('menu.paste') },
+        { role: 'pasteAndMatchStyle', label: t('menu.pastePlain') },
+        { role: 'delete', label: t('menu.delete') },
+        separator,
+        { role: 'selectAll', label: t('menu.selectAll') },
+      ],
+    },
+    {
+      label: t('menu.view'),
+      submenu: [
+        { role: 'reload', label: t('menu.reload') },
+        { role: 'forceReload', label: t('menu.forceReload') },
+        { role: 'toggleDevTools', label: t('menu.devTools') },
+        separator,
+        { role: 'resetZoom', label: t('menu.actualSize') },
+        { role: 'zoomIn', label: t('menu.zoomIn') },
+        { role: 'zoomOut', label: t('menu.zoomOut') },
+        separator,
+        { role: 'togglefullscreen', label: t('menu.fullScreen') },
+      ],
+    },
+    {
+      role: 'window',
+      label: t('menu.window'),
+      submenu: [
+        { role: 'minimize', label: t('menu.minimize') },
+        { role: 'zoom', label: t('menu.zoom') },
+        ...(isMac ? [separator, { role: 'front', label: t('menu.front') } as const] : [close]),
+      ],
+    },
     {
       role: 'help',
+      label: t('menu.help'),
       submenu: [
-        { label: 'Documentation', click: () => openExternal(`https://github.com/${owner}/${name}#readme`) },
-        { label: 'Report an Issue', click: () => openExternal(`https://github.com/${owner}/${name}/issues`) },
+        { label: t('menu.documentation'), click: () => openExternal(`https://github.com/${owner}/${repository}#readme`) },
+        { label: t('menu.reportIssue'), click: () => openExternal(`https://github.com/${owner}/${repository}/issues`) },
       ],
     },
   ];
@@ -60,22 +102,20 @@ export function createAppMenu(): void {
 /** Cut, copy, paste and spelling suggestions on right click. Electron has none by default. */
 export function addContextMenu(contents: WebContents): void {
   contents.on('context-menu', (_event, { editFlags, isEditable, selectionText, misspelledWord, dictionarySuggestions }) => {
-    const menu = new Menu();
+    const items: MenuItemConstructorOptions[] = [];
     if (misspelledWord) {
-      for (const word of dictionarySuggestions) {
-        menu.append(new MenuItem({ label: word, click: () => contents.replaceMisspelling(word) }));
-      }
-      menu.append(
-        new MenuItem({
-          label: 'Add to Dictionary',
+      items.push(
+        ...dictionarySuggestions.map((word) => ({ label: word, click: () => contents.replaceMisspelling(word) })),
+        {
+          label: t('menu.addToDictionary'),
           click: () => contents.session.addWordToSpellCheckerDictionary(misspelledWord),
-        }),
+        },
+        separator,
       );
-      menu.append(new MenuItem({ type: 'separator' }));
     }
-    if (isEditable) menu.append(new MenuItem({ role: 'cut', enabled: editFlags.canCut }));
-    if (isEditable || selectionText.trim()) menu.append(new MenuItem({ role: 'copy', enabled: editFlags.canCopy }));
-    if (isEditable) menu.append(new MenuItem({ role: 'paste', enabled: editFlags.canPaste }));
-    if (menu.items.length > 0) menu.popup();
+    if (isEditable) items.push({ role: 'cut', label: t('menu.cut'), enabled: editFlags.canCut });
+    if (isEditable || selectionText.trim()) items.push({ role: 'copy', label: t('menu.copy'), enabled: editFlags.canCopy });
+    if (isEditable) items.push({ role: 'paste', label: t('menu.paste'), enabled: editFlags.canPaste });
+    if (items.length > 0) Menu.buildFromTemplate(items).popup();
   });
 }

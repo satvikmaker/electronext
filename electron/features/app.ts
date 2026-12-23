@@ -1,8 +1,9 @@
-import { app, Menu } from 'electron';
+import { app, dialog, Menu } from 'electron';
+import { takeCommands } from '../core/commands.ts';
+import { t } from '../core/i18n.ts';
 import { implement } from '../core/ipc.ts';
-import { getWindow } from '../core/windows.ts';
-import { takeCommand } from '../core/commands.ts';
 import log from '../core/log.ts';
+import { getWindow, showTranslated } from '../core/windows.ts';
 
 export function startApp(): void {
   implement('app', {
@@ -17,8 +18,8 @@ export function startApp(): void {
     }),
 
     ready: (_input, { window }) => {
-      if (!window.isVisible()) window.show();
-      return window === getWindow('main') ? takeCommand(window) : null;
+      showTranslated(window);
+      return window === getWindow('main') ? takeCommands() : [];
     },
 
     // To see the errors your users get, also send them to a service such as Sentry.
@@ -37,5 +38,17 @@ export function startApp(): void {
         // Electron does not document whether the click handler or this callback runs first, so wait a turn.
         menu.popup({ window, callback: () => setImmediate(() => resolve(chosen)) });
       }),
+
+    confirm: async ({ message, action }, { window }) => {
+      const { response } = await dialog.showMessageBox(window, {
+        type: 'warning',
+        message,
+        buttons: [action, t('dialog.cancel')],
+        defaultId: 0,
+        cancelId: 1,
+        noLink: true,
+      });
+      return response === 0;
+    },
   });
 }

@@ -60,7 +60,8 @@ async function connect(): Promise<void> {
   });
   autoUpdater.on('download-progress', ({ percent }) => setState({ status: 'downloading', version, percent }));
   autoUpdater.on('update-downloaded', () => setState({ status: 'ready', version }));
-  autoUpdater.on('error', (error) => setState({ status: 'error', message: error.message }));
+  // Some of these messages go on with the response of the server and a stack trace. The log has all of it.
+  autoUpdater.on('error', ({ message }) => setState({ status: 'error', message: message.split('\n')[0] ?? '' }));
   updater = autoUpdater;
 
   void check();
@@ -68,7 +69,7 @@ async function connect(): Promise<void> {
 }
 
 async function check(): Promise<void> {
-  if (!updater || state.status === 'ready') return;
+  if (!updater || state.status === 'checking' || state.status === 'downloading' || state.status === 'ready') return;
   // Both the check and the download it starts also report failures through the
   // `error` event above, which logs and shows them.
   const result = await updater.checkForUpdates().catch(() => null);
