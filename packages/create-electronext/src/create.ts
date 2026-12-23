@@ -1,4 +1,4 @@
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { allFeatures, features, type Feature } from './features.ts';
 import { toSlug } from './names.ts';
@@ -47,7 +47,7 @@ export function createProject(project: Project, template: string): void {
 
   writeAppConfig(project, slug);
   writePackageJson(project, slug, dropped);
-  edit(path.join(directory, 'README.md'), (text) => text.replaceAll('{{name}}', project.name));
+  edit(path.join(directory, 'README.md'), (text) => text.replaceAll('{{name}}', () => project.name));
 }
 
 function writeAppConfig(project: Project, slug: string): void {
@@ -104,5 +104,7 @@ function listFiles(directory: string): string[] {
 
 /** A folder counts as empty when it holds nothing that a project would overwrite. */
 export function isEmpty(directory: string): boolean {
-  return !existsSync(directory) || readdirSync(directory).every((name) => name === '.git' || name === '.DS_Store');
+  if (!existsSync(directory)) return true;
+  if (!statSync(directory).isDirectory()) return false;
+  return readdirSync(directory).every((name) => name === '.git' || name === '.DS_Store');
 }

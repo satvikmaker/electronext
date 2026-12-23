@@ -1,11 +1,12 @@
-/** "My App!" → "my-app": safe as a folder, a package, an executable and a link scheme. */
+/** "My App!" → "my-app": safe as a folder, a package, an executable and a link scheme, which starts with a letter. */
 export function toSlug(text: string): string {
-  return text
+  const slug = text
     .normalize('NFKD')
     .replace(/\p{M}/gu, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^[-0-9]+|-+$/g, '');
+    .replace(/^-+|-+$/g, '');
+  return /^\d/.test(slug) ? `app-${slug}` : slug;
 }
 
 /** "my-app" → "My App" */
@@ -19,7 +20,7 @@ export function toTitle(slug: string): string {
 
 /** What is wrong with an app name, if anything. It ends up in file names on three systems. */
 export function checkName(name: string): string | undefined {
-  if (!toSlug(name)) return 'Use at least one letter';
+  if (!toSlug(name)) return 'Use at least one letter from A to Z, or a digit';
   if (/[\\/:*?"<>|]/.test(name)) return 'Leave out \\ / : * ? " < > |';
   if (name.length > 60) return 'Use at most 60 characters';
   return undefined;

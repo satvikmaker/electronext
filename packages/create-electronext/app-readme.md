@@ -60,7 +60,15 @@ npm run dev
 
 ## Release
 
-Push a tag such as `v1.0.0`. GitHub Actions builds the installers for macOS, Windows and Linux and
-puts them in a draft release. Publish the draft, and installed apps update themselves.
+```bash
+npm version 1.0.0
+git push --follow-tags
+```
+
+This changes the version in `package.json` and pushes a tag for it. GitHub Actions then builds the
+installers for macOS, Windows and Linux and puts them in a draft release. Publish the draft to release it.
+<!-- #region updater -->
+Installed apps then update themselves.
+<!-- #endregion -->
 Without a certificate the installers work, but macOS and Windows warn about them:
 see [Releasing](https://satvikmaker.github.io/electronext/guides/releasing/).

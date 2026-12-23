@@ -46,6 +46,5 @@ await build({
   platform: 'node',
   target: 'node22',
   format: 'esm',
-  banner: { js: '#!/usr/bin/env node' },
   minifySyntax: true,
 });

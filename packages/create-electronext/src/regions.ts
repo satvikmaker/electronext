@@ -1,8 +1,9 @@
-const marker = /^\s*(?:\/\/|#|\{\/\*)\s*#(region|endregion)\b\s*([\w-]*)/;
+const marker = /^\s*(?:\/\/|#|\{\/\*|<!--)\s*#(region|endregion)\b\s*([\w-]*)/;
 
 /**
  * Resolve the `#region <feature>` … `#endregion` blocks of a file: keep the
- * contents of those that are wanted, drop the rest, and drop every marker.
+ * contents of those that are wanted, drop the rest, and drop every marker. A name
+ * that is not a feature, such as `electronext`, is for what only this repository needs.
  */
 export function resolveRegions(source: string, isWanted: (feature: string) => boolean): string {
   const kept: string[] = [];
